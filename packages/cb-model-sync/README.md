@@ -60,7 +60,7 @@ All three are read-only, local, and require no network requests.
 | `includeCustomLocal` | `false` | Include CLI `custom-local:*` models. |
 | `excludeIds` | `["auto","codebuddy-smart","echo","balanced-model","deep-model","fast-model"]` | Pseudo-models to drop (routers, diagnostic stub, abstract tiers). Variants on a segment boundary are covered too; `[]` disables the filter. |
 | `keepExtraModels` | `true` | Keep models already configured locally. |
-| `sortMode` | `source` | `alphabetical` = sort all models by ID (numeric-aware); `source` = keep the cloud's own order (IDE craft → WorkBuddy → CLI → local leftovers). |
+| `sortMode` | `source` | `alphabetical` = sort by display name (numeric-aware, id as tiebreak) so the picker reads in order; `source` = keep the cloud's own order (IDE craft → WorkBuddy → CLI → local leftovers). |
 | `intervalMs` | `60000` | Poll interval, minimum 10000. |
 | `initialDelayMs` | `4000` | Delay before first sync (HMR settles first). |
 | `stateDbPath` | auto | Override CodeBuddy IDE `state.vscdb`. |
