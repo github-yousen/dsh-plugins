@@ -369,7 +369,18 @@ function mergeSources(configs, currentModels, keepExtra, sortMode, excludeIds) {
     return sanitizeName(built)
   })
   if (sortMode === 'alphabetical') {
-    models.sort((a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true }))
+    // Sort by what the picker actually renders — the display name — not by id.
+    // The two diverge (`claude-4.5` renders as `Claude-Sonnet-4.5`), so sorting
+    // by id split one family across the list: Sonnet-4.5 landed first while
+    // Sonnet-4.6/5/5.5 sat ten rows below. `numeric` keeps `GLM-5.2` before
+    // `GLM-5.3` and `Opus-4.8` before `Opus-5`. Ties fall back to the id so the
+    // order stays stable across syncs.
+    const key = model => String(model?.name || model?.id || '')
+    models.sort((a, b) => {
+      const byName = key(a).localeCompare(key(b), 'en', { numeric: true, sensitivity: 'base' })
+      if (byName !== 0) return byName
+      return String(a?.id || '').localeCompare(String(b?.id || ''), 'en', { numeric: true })
+    })
   }
   return models
 }
