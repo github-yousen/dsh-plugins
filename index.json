@@ -1,0 +1,325 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Yousen DSH plugins",
+    "zh": "Yousen 的 DSH 插件"
+  },
+  "description": {
+    "en": "Personal DeepSeek Harness plugins: browser control, novel writing, session bridge, model sync, task orchestration and quizzes.",
+    "zh": "个人 DeepSeek Harness 插件合集：浏览器操控、小说写作、会话桥、模型同步、任务统筹与学习测验。"
+  },
+  "metadata": {
+    "categories": {
+      "browser": {
+        "title": {
+          "en": "Browser",
+          "zh": "浏览器"
+        }
+      },
+      "writing": {
+        "title": {
+          "en": "Writing",
+          "zh": "写作"
+        }
+      },
+      "session": {
+        "title": {
+          "en": "Session",
+          "zh": "会话"
+        }
+      },
+      "model": {
+        "title": {
+          "en": "Model",
+          "zh": "模型"
+        }
+      },
+      "workflow": {
+        "title": {
+          "en": "Workflow",
+          "zh": "工作流"
+        }
+      },
+      "learning": {
+        "title": {
+          "en": "Learning",
+          "zh": "学习"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "@yousen/dsh-cb-model-sync",
+      "title": {
+        "en": "Buddy model sync",
+        "zh": "Buddy 模型同步"
+      },
+      "description": {
+        "en": "Aggregates and deduplicates the model catalogs of all three Buddy products on this machine into DeepSeek Harness: the CodeBuddy IDE product cache, the WorkBuddy product cache, and the CodeBuddy Code CLI selectable model list. Reads on startup and every 60 seconds (the CLI list is cached for 24 hours) and publishes through the live settings channel only when the merged result changes, so the next request uses the new models without a restart. IDs are normalised for deduplication (custom-local prefix and -ioa/-1m-style variant suffixes are ignored) with priority IDE > WorkBuddy > CLI; custom-local third-party gateway models and non-chat image/video models are excluded by default. Only the models list of the configured provider route is replaced; endpoint, credentials, headers and retry policy are preserved. The plugin is read-only towards all three products, makes no network requests, and sends nothing elsewhere. It skips a sync when a cache is missing or when the merged list would drop the currently selected default model, so an in-flight session is never broken. Turn it off to stop syncing; the last synced list stays in your profile until you change it.",
+        "zh": "把本机三个 Buddy 产品的模型清单自动聚合并去重后同步到 DeepSeek Harness：CodeBuddy IDE 的产品缓存、WorkBuddy 的产品缓存、以及 CodeBuddy Code CLI 的可选模型列表。启动时及之后每 60 秒读取一次（CLI 列表缓存 24 小时），仅当合并结果有变化才通过实时配置通道发布，下一次请求即生效，无需重启。按规范化 ID 去重（忽略 custom-local 前缀与 -ioa/-1m 等变体后缀），优先级 IDE > WorkBuddy > CLI；默认排除 custom-local 第三方网关模型与生图/视频等非聊天模型。只替换所配置 provider 的 models 列表，端点、密钥、请求头与重试策略都保持不变。插件对三个产品只读、不联网、不发送任何数据；缓存缺失或新清单会导致当前默认模型消失时跳过本次同步以保护会话。关闭插件即停止同步，已同步的清单仍保留在 profile 中。"
+      },
+      "icon": "icons/cb-model-sync.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/cb-model-sync#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/cb-model-sync"
+      },
+      "metadata": {
+        "category": "model",
+        "keywords": [
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "model",
+          "codebuddy",
+          "workbuddy"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/cb-model-sync"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@yousen/dsh-learning-quiz",
+      "title": {
+        "en": "Learning quiz",
+        "zh": "学习测验"
+      },
+      "description": {
+        "en": "Turns a ```quiz fenced block in an assistant answer into an interactive self-check card: multiple-choice questions with a hint light bulb, instant right/wrong feedback plus the reasoning for the correct answer, and a final Submit for an overall score. Load the learning-quiz skill (or type /learning-quiz) and the model emits one quiz block with every question, answer, hint and explanation prepared up front. Scoring happens locally in the browser with no extra model request. Disabling the plugin leaves past quiz blocks as plain code.",
+        "zh": "把助手回答里的 ```quiz 围栏块变成可交互的自测卡片：选择题逐题作答，带提示灯泡，选完立即显示对错并给出正确答案的思路，最后点「整体提交」查看总成绩。加载 learning-quiz 技能（或输入 /learning-quiz）后，模型会一次性输出包含全部题目、答案、提示与解析的测验块；判分在浏览器本地完成，不产生额外模型请求。关闭插件后，已有的测验块会退化为普通代码块。"
+      },
+      "icon": "icons/learning-quiz.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/learning-quiz#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/learning-quiz"
+      },
+      "metadata": {
+        "category": "learning",
+        "keywords": [
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "quiz",
+          "learning",
+          "skill"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/learning-quiz"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@yousen/dsh-novel-mode",
+      "title": {
+        "en": "Novel mode",
+        "zh": "小说模式"
+      },
+      "description": {
+        "en": "From one idea to a finished, consistency-checked novel: a deterministic writing engine with script-gated stages, durable checkpoint/resume, adjudicated workers, and zero user-visible prompts or errors.",
+        "zh": "一个想法到一本校验通过的小说：确定性写作引擎，脚本硬门禁、可恢复断点、证据裁决的子代理，全程不向用户展示提示词与错误。"
+      },
+      "icon": "icons/novel-mode.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/novel-mode#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/novel-mode"
+      },
+      "metadata": {
+        "category": "writing",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "novel",
+          "writing",
+          "workflow",
+          "小说",
+          "网文"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/novel-mode"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.1 <0.3.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@yousen/dsh-session-bridge",
+      "title": {
+        "en": "Session bridge",
+        "zh": "通用会话桥"
+      },
+      "description": {
+        "en": "Open Session bridge in the sidebar to search and preview local CodeBuddy, WorkBuddy, Codex and Claude Code conversations, then bridge one into a new DSH session. Source files are read-only; default directories are detected and can be overridden. Bridging sends a bounded text excerpt to the current DSH model. Old tools, permissions, goals, attachments and credentials are not transferred. Historical text may contain sensitive information; review the full excerpt before sending. Unavailable workspaces or missing excerpts fail safely. Disabling removes the UI and tools but keeps DSH conversations already created.",
+        "zh": "在侧栏「会话桥」查看、搜索和预览 CodeBuddy、WorkBuddy、Codex、Claude Code 本地会话，再衔接到新 DSH 会话。四类来源只读扫描，自动识别默认目录并可配置路径。衔接会将有限文本发送给当前 DSH 模型，不重放旧工具，不转移权限、Goal、附件或凭证。历史正文可能含敏感信息，发送前应查看完整摘录。原目录缺失或没有摘录时拒绝衔接。停用只移除入口，已创建的 DSH 会话保留。"
+      },
+      "icon": "icons/session-bridge.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/session-bridge#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/session-bridge"
+      },
+      "metadata": {
+        "category": "session",
+        "keywords": [
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "session",
+          "codebuddy",
+          "workbuddy",
+          "codex",
+          "claude-code"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/session-bridge"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@yousen/dsh-superagent-lite",
+      "title": {
+        "en": "Superagent",
+        "zh": "Superagent 统筹区"
+      },
+      "description": {
+        "en": "Add tasks in a sidebar Superagent area; each task is coordinated by a router session and executed in its own worker session.",
+        "zh": "侧边栏新增 Superagent 区：添加任务后由统筹会话协调，每个任务在独立的执行会话中完成。"
+      },
+      "icon": "icons/superagent-lite.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/superagent-lite#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/superagent-lite"
+      },
+      "metadata": {
+        "category": "workflow",
+        "keywords": [
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "workflow",
+          "subagent",
+          "orchestration"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/superagent-lite"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@yousen/dsh-workbuddy-browser",
+      "title": {
+        "en": "WorkBuddy browser",
+        "zh": "WorkBuddy 浏览器"
+      },
+      "description": {
+        "en": "Drives your own already-logged-in Chrome or Edge tabs through the WorkBuddy browser extension: click buttons and links, fill in forms, scroll and page through results, take screenshots, read dynamically rendered content, and walk multi-step web workflows. Use it when a page needs real login state or real interaction rather than a plain HTTP fetch. It requires WorkBuddy running, the WorkBuddy extension installed and enabled in the browser you want to drive, and at least one open tab — the install entry point is WorkBuddy's Settings › Agent › Browser control, using the Install button beside each browser; the numbered steps are on the bundle's detail page. Tools are named mcp__workbuddy__*; call mcp__workbuddy__browsers_list first for a browser_id. Tools missing means WorkBuddy or the extension is not reachable; tools present but an empty browser list means the extension is not installed, not enabled, or no tab is open. Cost and risk: this acts on your live session, and both tabs_finalize and tabs_close close tabs — tabs_finalize closes them even when marked handoff on some browsers, so never use it to tidy up; to keep a page do nothing, and call tabs_close only on tabs the agent opened with tabs_new; tabs taken over with tabs_claim are yours and must never be passed to tabs_finalize. Heavily client-rendered pages such as iWiki sometimes return an empty visible-DOM snapshot; fall back to tab_screenshot with coordinate actions there. Turning this plugin off removes those tools; nothing else in the harness changes.",
+        "zh": "用 WorkBuddy 浏览器扩展操控你自己已登录的 Chrome、Edge 标签页：点击按钮和链接、填写表单、滚动翻页、截图、读取动态渲染的内容，以及走完多步骤网页流程。需要真实登录态或真实交互、而单纯抓取网页文本不够时用它。前提是 WorkBuddy 正在运行、目标浏览器已安装并启用了 WorkBuddy 扩展、且至少开着一个标签页——安装入口在 WorkBuddy 的「设置 › 智能体 › 浏览器操控」，每个浏览器旁边的「前往安装」，完整步骤见详细介绍页。工具名为 mcp__workbuddy__*，先调 mcp__workbuddy__browsers_list 拿 browser_id。工具不出现说明 WorkBuddy 或扩展没连上；工具正常但浏览器列表为空，说明扩展没装、没启用，或没有打开的标签页。代价与风险：会作用在你真实的登录态上，tabs_finalize 和 tabs_close 都会关闭标签页，其中 tabs_finalize 即使在部分浏览器上标为 handoff 也仍然关闭，所以不要用它收尾；想保留页面就什么都不做，只对自己用 tabs_new 新建的标签页调 tabs_close；用 tabs_claim 接管的你自己的标签页绝不能传给 tabs_finalize。iWiki 这类重型单页应用有时返回空的可见 DOM 快照，此时改用 tab_screenshot 配合坐标操作。关闭本插件后这些工具消失，harness 其他功能不受影响。"
+      },
+      "icon": "icons/workbuddy-browser.svg",
+      "author": "yousen",
+      "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/workbuddy-browser#readme",
+      "repository": {
+        "url": "https://github.com/github-yousen/dsh-plugins",
+        "directory": "packages/workbuddy-browser"
+      },
+      "metadata": {
+        "category": "browser",
+        "keywords": [
+          "deepseek-harness",
+          "dsh",
+          "dsh-plugin",
+          "dsh-bundle",
+          "mcp",
+          "browser",
+          "browser-use",
+          "browser-automation",
+          "chrome",
+          "edge",
+          "workbuddy"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1796370934,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/github-yousen/dsh-plugins",
+            "commit": "93d8517915b2daa617657ca0b760bc24042551fe",
+            "path": "packages/workbuddy-browser"
+          },
+          "engines": {
+            "dsh": "^0.1.0-rc.1 || ^0.2.0-rc.1 || ^0.2.2-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
