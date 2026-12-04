@@ -27,6 +27,19 @@ All three are read-only, local, and require no network requests.
 - Models already configured locally are kept (`keepExtraModels`), so an
   in-flight session is never broken by a cloud list change. If the currently
   selected default model disappears entirely, the sync is skipped.
+- Display names containing CJK characters are replaced on every sync with an
+  ASCII name derived from the model id (e.g. `均衡` → `Balanced-Model`). This
+  applies to freshly discovered models, to legacy entries kept by
+  `keepExtraModels`, and to a default model re-added for protection.
+- Pseudo-models are excluded: server-side routers (`auto`, `codebuddy-smart`),
+  the diagnostic stub (`echo`) and CodeBuddy's abstract routing tiers
+  (`balanced-model`, `deep-model`, `fast-model`). Matching runs on the
+  normalised id and also covers suffixed variants on a segment boundary, so
+  `auto-ioa`, `codebuddy-smart-1m`, `echo-ctrl-aicc` and `echo-exp-aicc` are
+  dropped too, while a real id such as `automatic` is kept. Override with
+  `excludeIds` (an empty array turns the filter off). If the currently selected
+  default model is itself an excluded pseudo-model, the sync is skipped with a
+  warning instead of breaking the next request.
 
 ## Dynamic update
 
@@ -45,13 +58,14 @@ All three are read-only, local, and require no network requests.
 | `provider` | `codebuddy` | Route key inside `llm-pi-ai.providers`. |
 | `sources` | `[ide, workbuddy, cli]` | Which products to aggregate. |
 | `includeCustomLocal` | `false` | Include CLI `custom-local:*` models. |
+| `excludeIds` | `["auto","codebuddy-smart","echo","balanced-model","deep-model","fast-model"]` | Pseudo-models to drop (routers, diagnostic stub, abstract tiers). Variants on a segment boundary are covered too; `[]` disables the filter. |
 | `keepExtraModels` | `true` | Keep models already configured locally. |
 | `sortMode` | `source` | `alphabetical` = sort all models by ID (numeric-aware); `source` = keep the cloud's own order (IDE craft → WorkBuddy → CLI → local leftovers). |
 | `intervalMs` | `60000` | Poll interval, minimum 10000. |
 | `initialDelayMs` | `4000` | Delay before first sync (HMR settles first). |
 | `stateDbPath` | auto | Override CodeBuddy IDE `state.vscdb`. |
 | `workBuddyCacheDir` | `~/.workbuddy/cache` | Override WorkBuddy cache dir. |
-| `cliPath` | auto | Override `codebuddy-code.cmd` path. |
+| `cliPath` | auto | Override the CLI launcher. Auto-detected under the app-data `npm` shim directory, probing `codebuddy-code`, `codebuddy` and `cbc` (`.cmd`/`.exe`/`.ps1` on Windows). |
 | `cliProductDir` | auto | Override CLI package directory. |
 | `cliModelsPath` | `~/.codebuddy/models.json` | User custom models. |
 | `cliHelpCachePath` | `~/.dsh/dsh-cb-model-sync-cli-help.json` | CLI `--model` list cache. |
