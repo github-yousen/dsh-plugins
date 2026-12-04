@@ -22,6 +22,32 @@ function defaultWorkBuddyDir() {
   return join(homedir(), '.workbuddy', 'cache')
 }
 
+/**
+ * Locate the CodeBuddy Code CLI launcher.
+ *
+ * npm installs it under the roaming app-data `npm` shim directory, and the shim
+ * name differs by install (`codebuddy-code`, `codebuddy`, `cbc`). The old single
+ * hard-coded `codebuddy-code.cmd` silently disabled the whole `cli` source on
+ * machines that ship one of the other names, so every candidate is probed and
+ * the first existing one wins.
+ */
+function resolveCliPath() {
+  const bin = join(appDataDir(), 'npm')
+  const names = ['codebuddy-code', 'codebuddy', 'cbc']
+  const exts = process.platform === 'win32' ? ['.cmd', '.exe', '.ps1', ''] : ['', '.sh']
+  for (const name of names) {
+    for (const ext of exts) {
+      const candidate = join(bin, name + ext)
+      try {
+        if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
+      } catch {
+        // Unreadable candidate: keep probing the remaining ones.
+      }
+    }
+  }
+  return join(bin, 'codebuddy-code' + (process.platform === 'win32' ? '.cmd' : ''))
+}
+
 function decodeIdeCache(raw) {
   const buf = Buffer.from(raw, 'base64')
   try {
@@ -89,6 +115,42 @@ function readWorkBuddyConfig(dir) {
 }
 
 const NON_CHAT_ID = /(?:^|[-_])(?:image|video|tts|whisper|embedding|rerank|completion|codewise|rewrite|jump|default-model|lite|ctrl|exp)(?:[-_]|$)/i
+
+// Server-side routers, diagnostic stubs and abstract tiers. They are not real
+// models: `auto` / `codebuddy-smart` pick a model per request, `echo` is a
+// diagnostic stub, and the `*-model` tiers are CodeBuddy's own abstract
+// routing buckets. The picker should only ever list real models.
+const DEFAULT_EXCLUDE_IDS = [
+  'auto',
+  'codebuddy-smart',
+  'echo',
+  'balanced-model',
+  'deep-model',
+  'fast-model',
+]
+
+/**
+ * True when a model id is one of the excluded pseudo-models.
+ *
+ * Matching runs on the normalised id, so suffixed variants published by the
+ * sources (`auto-ioa`, `codebuddy-smart-1m`, …) are caught too. `normalizeId`
+ * only strips one trailing variant suffix, so an id with an extra segment
+ * (`echo-ctrl-aicc` → `echo-ctrl`) is matched by comparing whole `-`/`_`
+ * segments as well: the id must *start with* the excluded id on a segment
+ * boundary. `auto` therefore also covers `auto-ioa`, but never `automatic`.
+ */
+function isExcluded(id, excludeIds) {
+  if (!Array.isArray(excludeIds) || excludeIds.length === 0) return false
+  const key = normalizeId(id)
+  if (!key) return false
+  return excludeIds.some(raw => {
+    const target = normalizeId(raw)
+    if (!target) return false
+    if (key === target) return true
+    const sep = key[target.length]
+    return key.startsWith(target) && (sep === '-' || sep === '_')
+  })
+}
 
 function readCliHelp(cliPath) {
   try {
@@ -173,6 +235,32 @@ function readCliModels(cliPath, productDir, userModelsPath, includeCustomLocal, 
   return result
 }
 
+// CJK unified ideographs (basic + extension A) and compatibility ideographs.
+// A display name containing any of these is a localized label; the model picker
+// is otherwise ASCII-only, so such names are replaced with one derived from the id.
+const CJK_NAME = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
+
+/** Build an ASCII display name from a model id, matching the shipped style
+ *  (`Claude-Haiku-5.5`, `GLM-5.2`, `MiniMax-M3.1-Flash`). */
+function displayNameFromId(id) {
+  const base = String(id || '')
+    .replace(/^custom-local:/, '')
+    .replace(/^custom:/, '')
+    .replace(/-(ioa|aicc|internal|pay|1m)$/i, '')
+    .replace(CJK_NAME, '')
+  const parts = base.split(/[-_]/).filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+  return parts.join('-') || base || String(id || '')
+}
+
+/** Return a copy whose `name` never carries CJK characters. */
+function sanitizeName(model) {
+  if (!model || typeof model !== 'object') return model
+  const name = model.name
+  if (typeof name === 'string' && name.length && !CJK_NAME.test(name)) return model
+  return { ...model, name: displayNameFromId(model.id) }
+}
+
 function normalizeId(id) {
   const base = String(id || '')
     .toLowerCase()
@@ -201,6 +289,8 @@ function toModelProfile(m, source) {
   if (Array.isArray(efforts) && efforts.length) {
     profile.reasoningEfforts = Object.fromEntries(efforts.map(level => [level, level]))
   }
+  // Localized (CJK) display labels are replaced with an id-derived ASCII name.
+  profile.name = sanitizeName(profile).name
   if (source === 'cli' && !m.contextWindow && !m.maxInputTokens) {
     profile.contextWindow = 200000
     profile.maxTokens = 32000
@@ -224,11 +314,12 @@ function modelOrder(cfg) {
   return { byId, order }
 }
 
-function mergeSources(configs, currentModels, keepExtra, sortMode) {
+function mergeSources(configs, currentModels, keepExtra, sortMode, excludeIds) {
   const byKey = new Map()
   const order = []
   const record = (source, model) => {
     if (!model || typeof model.id !== 'string' || model.disabled === true) return
+    if (isExcluded(model.id, excludeIds)) return
     const key = normalizeId(model.id)
     if (!key) return
     const rank = SOURCE_PRIORITY.indexOf(source)
@@ -262,6 +353,9 @@ function mergeSources(configs, currentModels, keepExtra, sortMode) {
     for (const item of currentModels || []) {
       const id = item?.id
       if (!id || byKey.has(normalizeId(id))) continue
+      // Legacy pseudo-models kept by keepExtraModels are dropped here too;
+      // otherwise they would be re-added on every sync.
+      if (isExcluded(id, excludeIds)) continue
       byKey.set(normalizeId(id), { source: 'current', rank: 99, model: item })
       order.push(normalizeId(id))
     }
@@ -269,7 +363,10 @@ function mergeSources(configs, currentModels, keepExtra, sortMode) {
 
   const models = order.map(key => {
     const { model, source } = byKey.get(key)
-    return source === 'current' ? model : toModelProfile(model, source)
+    // `current` entries are copied verbatim (keepExtraModels), so sanitize them
+    // too: otherwise a legacy localized name is re-written on every sync.
+    const built = source === 'current' ? model : toModelProfile(model, source)
+    return sanitizeName(built)
   })
   if (sortMode === 'alphabetical') {
     models.sort((a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true }))
@@ -294,7 +391,7 @@ export function apply(ctx, config) {
     : 4000
   const dbPath = config.stateDbPath || defaultDbPath()
   const workBuddyDir = config.workBuddyCacheDir || defaultWorkBuddyDir()
-  const cliPath = config.cliPath || join(appDataDir(), 'npm', 'codebuddy-code.cmd')
+  const cliPath = config.cliPath || resolveCliPath()
   const cliProductDir = config.cliProductDir
     || join(appDataDir(), 'npm', 'node_modules', '@tencent-ai', 'codebuddy-code')
   const cliModelsPath = config.cliModelsPath || join(homedir(), '.codebuddy', 'models.json')
@@ -304,6 +401,10 @@ export function apply(ctx, config) {
   const sources = config.sources || SOURCE_PRIORITY
   const includeCustomLocal = config.includeCustomLocal === true
   const sortMode = config.sortMode === 'alphabetical' ? 'alphabetical' : 'source'
+  // `excludeIds: []` turns the pseudo-model filter off entirely.
+  const excludeIds = Array.isArray(config.excludeIds)
+    ? config.excludeIds
+    : DEFAULT_EXCLUDE_IDS
 
   let running = false
   const sync = async () => {
@@ -330,7 +431,7 @@ export function apply(ctx, config) {
         return 'ok'
       }
       const current = entry.options.config?.providers?.[provider]?.models
-      const models = mergeSources(configs, current, keepExtra, sortMode)
+      const models = mergeSources(configs, current, keepExtra, sortMode, excludeIds)
       if (!models.length) {
         ctx.logger.warn('cb-model-sync: merged model list is empty; keeping current configuration')
         return 'ok'
@@ -339,9 +440,18 @@ export function apply(ctx, config) {
       const model = defaultEntry?.options?.config?.model
       if (model && !models.some(item => item.id === model)) {
         const legacy = current?.find(item => item.id === model)
-        if (legacy) {
-          models.push(legacy)
+        if (legacy && !isExcluded(model, excludeIds)) {
+          models.push(sanitizeName(legacy))
           ctx.logger.info(`cb-model-sync: kept default model "${model}" that left the merged list`)
+        } else if (legacy) {
+          // The default model is an excluded pseudo-model. Dropping it would
+          // break the next request, so skip this sync and leave the
+          // configuration untouched until the default model is changed.
+          ctx.logger.warn(
+            `cb-model-sync: default model "${model}" is an excluded pseudo-model; `
+            + 'skipping to avoid breaking the session. Pick a real model as default.',
+          )
+          return 'ok'
         } else {
           ctx.logger.warn(`cb-model-sync: default model "${model}" is not in the merged list; skipping to avoid breaking the session`)
           return 'ok'
