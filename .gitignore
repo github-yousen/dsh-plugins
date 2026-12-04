@@ -1,0 +1,23 @@
+# Never publish
+node_modules/
+*.tgz
+*.log
+.DS_Store
+Thumbs.db
+dist/
+verification/
+
+# Bundled plugin assets that only hold a real value on the author's machine
+packages/novel-mode/.dsh/
+packages/novel-mode/assets/.dsh/scripts/fanqie-auth.json
+packages/novel-mode/assets/.dsh/skills/site-fanqie/fanqienovel_auth.json
+packages/novel-mode/assets/.dsh/skills/site-fanqie/publish_result.json
+packages/novel-mode/assets/.dsh/skills/site-fanqie/package-lock.json
+
+# Local runtime state of the novel workflow
+packages/novel-mode/assets/.dsh/state/
+packages/novel-mode/assets/.dsh/novel/
+verify-live/
+
+# Generated index output; rebuilt by scripts/build-index.mjs with a pinned commit
+site/

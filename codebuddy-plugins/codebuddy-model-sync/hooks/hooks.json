@@ -1,0 +1,17 @@
+{
+  "description": "SessionStart 时异步刷新 CodeBuddy 的 models.json，使 Zen 模型目录每天自动跟上上游变化",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CODEBUDDY_PLUGIN_ROOT}/scripts/sync-models.mjs\" --if-stale 21600",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

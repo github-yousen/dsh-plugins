@@ -1,0 +1,3 @@
+- insert:
+    - id: learning-quiz
+      name: '@yousen/dsh-learning-quiz'

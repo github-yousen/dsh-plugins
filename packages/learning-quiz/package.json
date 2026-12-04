@@ -1,0 +1,60 @@
+{
+  "name": "@yousen/dsh-learning-quiz",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "An interactive multiple-choice knowledge quiz rendered as a card inside the assistant answer: hints, instant per-question feedback and a final score, all computed locally in the browser.",
+  "author": {
+    "name": "yousen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/github-yousen/dsh-plugins.git",
+    "directory": "packages/learning-quiz"
+  },
+  "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/learning-quiz#readme",
+  "bugs": {
+    "url": "https://github.com/github-yousen/dsh-plugins/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "quiz",
+    "learning",
+    "skill"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

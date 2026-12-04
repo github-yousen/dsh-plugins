@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Buddy model sync",
+    "description": "Aggregates and deduplicates the model catalogs of all three Buddy products on this machine into DeepSeek Harness: the CodeBuddy IDE product cache, the WorkBuddy product cache, and the CodeBuddy Code CLI selectable model list. Reads on startup and every 60 seconds (the CLI list is cached for 24 hours) and publishes through the live settings channel only when the merged result changes, so the next request uses the new models without a restart. IDs are normalised for deduplication (custom-local prefix and -ioa/-1m-style variant suffixes are ignored) with priority IDE > WorkBuddy > CLI; custom-local third-party gateway models and non-chat image/video models are excluded by default. Only the models list of the configured provider route is replaced; endpoint, credentials, headers and retry policy are preserved. The plugin is read-only towards all three products, makes no network requests, and sends nothing elsewhere. It skips a sync when a cache is missing or when the merged list would drop the currently selected default model, so an in-flight session is never broken. Turn it off to stop syncing; the last synced list stays in your profile until you change it."
+  }
+}

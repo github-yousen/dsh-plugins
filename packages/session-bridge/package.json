@@ -1,0 +1,50 @@
+{
+  "name": "@yousen/dsh-session-bridge",
+  "version": "0.1.0",
+  "description": "Read-only local session bridge for CodeBuddy, WorkBuddy, Codex and Claude Code in DeepSeek Harness.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "yousen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/github-yousen/dsh-plugins.git",
+    "directory": "packages/session-bridge"
+  },
+  "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/session-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/github-yousen/dsh-plugins/issues"
+  },
+  "keywords": ["dsh-plugin", "dsh-bundle", "deepseek-harness", "session", "codebuddy", "workbuddy", "codex", "claude-code"],
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.19.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": { "optional": true }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "data.js", "config.js", "schema.js", "bridge.js", "client.js", "adapters", "lib", "locale", "icon.svg", "cordis.patch.yml", "README.md", "README.zh.md", "CHANGELOG.md", "LICENSE", "tests", "scripts"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml", "platforms": ["win32", "darwin", "linux"] },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-workspace", "@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

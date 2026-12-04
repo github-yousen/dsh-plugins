@@ -1,0 +1,18 @@
+- insert:
+    - id: session-bridge
+      name: @yousen/dsh-session-bridge
+      config:
+        codebuddyHome: ''
+        codebuddyData: ''
+        workbuddyHome: ''
+        codexHome: ''
+        claudeHome: ''
+        enabledApps:
+          - codebuddy
+          - workbuddy
+          - codex
+          - claude-code
+        maxSessions: 100
+        contextTurns: 12
+        maxScanFiles: 2000
+        includeArchived: false

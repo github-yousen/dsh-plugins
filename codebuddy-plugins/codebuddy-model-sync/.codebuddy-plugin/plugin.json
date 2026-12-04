@@ -1,0 +1,11 @@
+{
+  "name": "codebuddy-model-sync",
+  "version": "1.0.0",
+  "description": "每日自动同步 OpenCode Zen 模型到 CodeBuddy 的 models.json：新增模型自动出现、下线模型自动移除、上下文与能力字段自动校准。",
+  "description_en": "Daily sync of OpenCode Zen model catalog into CodeBuddy's models.json: new models appear automatically, retired ones are dropped, context-window and capability fields stay accurate.",
+  "author": {
+    "name": "yousen"
+  },
+  "license": "MIT",
+  "keywords": ["models", "model-sync", "opencode", "zen", "codebuddy", "automation"]
+}

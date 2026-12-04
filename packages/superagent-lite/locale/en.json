@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Superagent",
+    "description": "Add tasks in a sidebar Superagent area; each task is coordinated by a router session and executed in its own worker session."
+  }
+}

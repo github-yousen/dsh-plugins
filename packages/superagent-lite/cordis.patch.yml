@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-superagent-lite
+      name: '@yousen/dsh-superagent-lite'
+      config:
+        stateDir: ''
+        maxWorkers: 3

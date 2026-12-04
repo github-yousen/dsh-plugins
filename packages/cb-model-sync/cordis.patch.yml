@@ -1,0 +1,12 @@
+- insert:
+    - id: cb-model-sync
+      name: '@yousen/dsh-cb-model-sync'
+      config:
+        enabled: true
+        provider: codebuddy
+        intervalMs: 60000
+        initialDelayMs: 4000
+        keepExtraModels: true
+        sources: [ide, workbuddy, cli]
+        includeCustomLocal: false
+        sortMode: alphabetical

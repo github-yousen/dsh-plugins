@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Superagent 统筹区",
+    "description": "侧边栏新增 Superagent 区：添加任务后由统筹会话协调，每个任务在独立的执行会话中完成。"
+  }
+}

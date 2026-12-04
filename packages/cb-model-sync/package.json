@@ -1,0 +1,49 @@
+{
+  "name": "@yousen/dsh-cb-model-sync",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Aggregate and deduplicate the model catalogs of CodeBuddy IDE, WorkBuddy and CodeBuddy Code CLI into DeepSeek Harness, live and without a restart.",
+  "author": {
+    "name": "yousen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/github-yousen/dsh-plugins.git",
+    "directory": "packages/cb-model-sync"
+  },
+  "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/cb-model-sync#readme",
+  "bugs": {
+    "url": "https://github.com/github-yousen/dsh-plugins/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "model",
+    "codebuddy",
+    "workbuddy"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

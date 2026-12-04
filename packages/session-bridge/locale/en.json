@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session bridge",
+    "description": "Open Session bridge in the sidebar to search and preview local CodeBuddy, WorkBuddy, Codex and Claude Code conversations, then bridge one into a new DSH session. Source files are read-only; default directories are detected and can be overridden. Bridging sends a bounded text excerpt to the current DSH model. Old tools, permissions, goals, attachments and credentials are not transferred. Historical text may contain sensitive information; review the full excerpt before sending. Unavailable workspaces or missing excerpts fail safely. Disabling removes the UI and tools but keeps DSH conversations already created."
+  }
+}

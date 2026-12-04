@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Buddy 模型同步",
+    "description": "把本机三个 Buddy 产品的模型清单自动聚合并去重后同步到 DeepSeek Harness：CodeBuddy IDE 的产品缓存、WorkBuddy 的产品缓存、以及 CodeBuddy Code CLI 的可选模型列表。启动时及之后每 60 秒读取一次（CLI 列表缓存 24 小时），仅当合并结果有变化才通过实时配置通道发布，下一次请求即生效，无需重启。按规范化 ID 去重（忽略 custom-local 前缀与 -ioa/-1m 等变体后缀），优先级 IDE > WorkBuddy > CLI；默认排除 custom-local 第三方网关模型与生图/视频等非聊天模型。只替换所配置 provider 的 models 列表，端点、密钥、请求头与重试策略都保持不变。插件对三个产品只读、不联网、不发送任何数据；缓存缺失或新清单会导致当前默认模型消失时跳过本次同步以保护会话。关闭插件即停止同步，已同步的清单仍保留在 profile 中。"
+  }
+}

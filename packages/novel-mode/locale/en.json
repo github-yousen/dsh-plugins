@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Novel mode",
+    "description": "From one idea to a finished, consistency-checked novel: a deterministic writing engine with script-gated stages, durable checkpoint/resume, adjudicated workers, and zero user-visible prompts or errors."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Learning quiz",
+    "description": "Turns a ```quiz fenced block in an assistant answer into an interactive self-check card: multiple-choice questions with a hint light bulb, instant right/wrong feedback plus the reasoning for the correct answer, and a final Submit for an overall score. Load the learning-quiz skill (or type /learning-quiz) and the model emits one quiz block with every question, answer, hint and explanation prepared up front. Scoring happens locally in the browser with no extra model request. Disabling the plugin leaves past quiz blocks as plain code."
+  }
+}
