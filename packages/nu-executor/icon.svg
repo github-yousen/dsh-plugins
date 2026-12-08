@@ -1,0 +1,14 @@
+<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <linearGradient id="nuExecGrad" x1="6" y1="10" x2="30" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4F8EF7"/>
+      <stop offset="1" stop-color="#2F6BE0"/>
+    </linearGradient>
+  </defs>
+  <!-- Terminal window frame with a fast-execution chevron inside. -->
+  <rect x="4.5" y="7" width="27" height="22" rx="4.5" stroke="#9AA7B8" stroke-width="2.2" fill="none"/>
+  <path d="M10.5 14.5 15 19l-4.5 4.5" stroke="url(#nuExecGrad)" stroke-width="2.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Speed marks behind the chevron: this is the startup saving. -->
+  <path d="M19 15.5h8.5M19 22.5h6" stroke="url(#nuExecGrad)" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+</svg>
