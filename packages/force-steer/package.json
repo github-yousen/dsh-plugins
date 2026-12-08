@@ -1,0 +1,44 @@
+{
+  "name": "@yousen/dsh-force-steer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Make every inserted prompt interrupt the running turn immediately instead of waiting for the current model step and its tool calls to finish.",
+  "descriptionZh": "让插队消息立刻打断正在执行的回合，而不是等当前模型步与工具调用结束。",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "author": {
+    "name": "yousen"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "steer",
+    "interrupt",
+    "queue"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
