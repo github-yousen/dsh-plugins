@@ -1,0 +1,20 @@
+# Force-steer: turn a steered prompt into a real interrupt.
+#
+# DSH delivers a submitted prompt in one of two modes. `queue` waits for the
+# next turn, while `steer` is consumed at the next *step* boundary — after the
+# current model call and every tool it requested have finished. This row wraps
+# `sessionController.prompt` and cancels the target agent's live activity before
+# inserting a steer prompt, so the abort unwinds the in-flight request and the
+# replayed wake opens a turn that claims the prompt immediately.
+#
+# Only the steer path is rewritten. `queue` prompts, empty continuation prompts
+# and prompts for an idle agent keep their original behaviour, and cancellation
+# always keeps already-queued input.
+- insert:
+    - id: force-steer
+      name: '@yousen/dsh-force-steer'
+      config:
+        enabled: true
+        # Log one line per interrupted delivery. Off by default: the interrupt
+        # is the requested behaviour, not an anomaly worth reporting.
+        logInterrupts: false
