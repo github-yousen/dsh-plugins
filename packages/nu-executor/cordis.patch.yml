@@ -1,0 +1,45 @@
+# Nushell executor: swap the command-line backend, keep every capability.
+#
+# `ctx.shell` accepts exactly one implementation per context. The bundled
+# `pwsh-sandbox` row already occupies it, so the swap is two ordered steps:
+#
+#   1. release the slot by disabling that row;
+#   2. claim it with ours, which subclasses the same `PwshLocalExecutor`.
+#
+# IMPORTANT: if this profile's own `cordis.patch.yml` also overrides
+# `pwsh-sandbox` (it ships with a `timeoutMs` override), the profile layer wins
+# over a bundle layer and the `disabled` below is ignored. In that case set
+# `disabled: true` on the profile's own `pwsh-sandbox` entry as well — the
+# profile override replaces the row wholesale.
+#
+# `dsh-tool-pwsh` and the rest of the tool surface are untouched: they speak to
+# `ctx.shell`, not to a specific shell, so their timeout, abort, background-job,
+# truncation and rendering behaviour is unchanged.
+
+# Step 1 — release the `ctx.shell` slot.
+#
+# `ctx.shell` accepts exactly one implementation per context, so the bundled
+# `pwsh-sandbox` row must be disabled for ours to mount. This is unconditional:
+# when Nushell is missing the plugin fails loudly at activation with an
+# actionable message, and the user installs nu and restarts DSH.
+- id: pwsh-sandbox
+  disabled: true
+
+# Step 2 — claim it with the Nushell-backed executor.
+- insert:
+    - id: nu-executor
+      name: '@yousen/dsh-nu-executor'
+      config:
+        # Leave empty to auto-detect (LOCALAPPDATA\Programs\nu, ~/.cargo/bin,
+        # Program Files\nu, chocolatey). Set an absolute path to pin a build.
+        nuPath: ''
+        # Skip the user config so startup stays ~57ms and a command behaves the
+        # same on every machine. Set false to load the user's `config.nu`.
+        noConfigFile: true
+        # Restated from PwshLocalExecutor so this bundle declares its whole
+        # contract; these are the base class's own defaults.
+        timeoutMs: 120000
+        maxTimeoutMs: 600000
+        maxOutputBytes: 64000
+        maxSpillBytes: 10485760
+        graceMs: 2000
