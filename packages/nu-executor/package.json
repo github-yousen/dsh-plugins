@@ -1,0 +1,55 @@
+{
+  "name": "@yousen/dsh-nu-executor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Replaces DSH's PowerShell command-line backend with Nushell (~57ms startup instead of ~320ms) while keeping every capability unchanged.",
+  "descriptionZh": "把 DSH 命令行后端换成 Nushell（启动约 57ms，原 pwsh 约 320ms），其余能力完全不变。",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "author": {
+    "name": "yousen"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "nushell",
+    "shell",
+    "executor"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-pwsh-local": "0.2.2-rc.5"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-pwsh-local": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "win32"
+      ]
+    }
+  }
+}
