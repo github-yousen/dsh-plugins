@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Nushell 终端",
+    "description": "把命令行改由 Nushell 执行，启动耗时从约 320ms 降到约 57ms。超时、中断、后台任务、输出截断与退出码行为完全不变。",
+    "detail": "docs/DETAIL.md"
+  }
+}
