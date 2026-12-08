@@ -1,0 +1,55 @@
+{
+  "name": "@yousen/dsh-one-liner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Every answer ends with a one-sentence summary bubble, while the answer body stays as long as the task needs.",
+  "descriptionZh": "每次回答结尾都输出一个「一句话」气泡，正文仍可按需长篇展开。",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "author": {
+    "name": "yousen"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "summary",
+    "bubble",
+    "oneline"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}
