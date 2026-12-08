@@ -19,6 +19,7 @@ version, and can be installed, enabled, disabled and updated on its own.
 | [`@yousen/dsh-learning-quiz`](packages/learning-quiz) | Turns a ```` ```quiz ```` block in an answer into an interactive self-check card with hints, instant feedback and a final score — computed locally in the browser. | Any | Adds a runtime `learning-quiz` skill. |
 | [`@yousen/dsh-force-steer`](packages/force-steer) | Makes an inserted prompt interrupt the running turn immediately, instead of waiting for the current model step and its tool calls to finish. | Any | Wraps `sessionController.prompt`; only `steer` prompts for a running, non-subagent session are interrupted. |
 | [`@yousen/dsh-one-liner`](packages/one-liner) | Closes every answer with a one-sentence summary bubble rendered from an `oneline` fence, while the answer body stays as long as it needs. | Any | Injects a permanent system-prompt section; the bubble is a prompt-level instruction, not a hard guarantee. |
+| [`@yousen/dsh-nu-executor`](packages/nu-executor) | Replaces DSH's command-line backend with Nushell (~57ms startup instead of ~320ms) while keeping every capability unchanged. | Windows | Requires Nushell installed separately; the plugin fails loudly with install instructions when it is missing. |
 
 `codebuddy-plugins/` holds a **CodeBuddy** plugin (not a DSH bundle); see [its own README](codebuddy-plugins/codebuddy-model-sync).
 
@@ -114,6 +115,7 @@ dsh plugin --profile <profile> remove @yousen/dsh-<name>
 | [`@yousen/dsh-learning-quiz`](packages/learning-quiz) | 把回答里的 ```` ```quiz ```` 块变成可交互自测卡片：提示灯泡、逐题即时反馈、总成绩，全部在浏览器本地计算。 | 任意 | 会注册一个运行时 `learning-quiz` 技能。 |
 | [`@yousen/dsh-force-steer`](packages/force-steer) | 让插队消息立刻打断正在执行的回合，不再等当前模型步及其工具调用结束。 | 任意 | 包装 `sessionController.prompt`；只中断「正在运行、非子代理会话」的 `steer` 消息。 |
 | [`@yousen/dsh-one-liner`](packages/one-liner) | 每次回答结尾都跟一个「一句话」气泡，正文仍可按需长篇展开。 | 任意 | 注入常驻系统提示词段落；气泡是提示词约束，非硬保证。 |
+| [`@yousen/dsh-nu-executor`](packages/nu-executor) | 把 DSH 命令行后端换成 Nushell（启动约 57ms，原 pwsh 约 320ms），其余能力完全不变。 | Windows | 需自行安装 Nushell；未安装时插件会报错并给出安装命令。 |
 
 ### 安装
 
