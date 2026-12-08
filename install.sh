@@ -31,7 +31,8 @@ novel-mode|Novel Mode: deterministic novel-writing engine (needs pwsh + python)
 session-bridge|Read-only bridge for local CodeBuddy/WorkBuddy/Codex/Claude Code conversations
 cb-model-sync|Aggregate and deduplicate the Buddy products model catalogs into DSH
 superagent-lite|Sidebar Superagent panel: one worker session per task, one router session
-learning-quiz|Interactive multiple-choice quiz card rendered inside an answer'
+learning-quiz|Interactive multiple-choice quiz card rendered inside an answer
+force-steer|Make an inserted prompt interrupt the running turn instead of waiting for the step'
 
 step()  { printf '==> %s\n' "$1"; }
 warn()  { printf '!!  %s\n' "$1" >&2; }
