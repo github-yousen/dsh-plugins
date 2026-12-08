@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Nushell executor",
+    "description": "Runs command-line commands through Nushell instead of PowerShell, cutting startup from ~320ms to ~57ms. Timeouts, aborts, background jobs, output truncation and exit codes behave exactly as before.",
+    "detail": "docs/DETAIL.md"
+  }
+}
