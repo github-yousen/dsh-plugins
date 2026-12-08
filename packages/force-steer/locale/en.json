@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Force steer",
+    "description": "Make an inserted prompt interrupt the running turn immediately, instead of waiting for the current model step and its tool calls to finish.",
+    "detail": "docs/DETAIL.md"
+  }
+}
