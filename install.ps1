@@ -62,6 +62,7 @@ $Catalog = [ordered]@{
     'learning-quiz'     = 'Interactive multiple-choice quiz card rendered inside an answer'
     'force-steer'       = 'Make an inserted prompt interrupt the running turn instead of waiting for the step'
     'one-liner'         = 'Close every answer with a one-sentence summary bubble'
+    'nu-executor'       = 'Replace the command-line backend with Nushell (needs nu installed)'
 }
 
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
