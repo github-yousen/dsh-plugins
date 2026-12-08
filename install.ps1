@@ -60,6 +60,7 @@ $Catalog = [ordered]@{
     'cb-model-sync'     = 'Aggregate and deduplicate the Buddy products model catalogs into DSH'
     'superagent-lite'   = 'Sidebar Superagent panel: one worker session per task, one router session'
     'learning-quiz'     = 'Interactive multiple-choice quiz card rendered inside an answer'
+    'force-steer'       = 'Make an inserted prompt interrupt the running turn instead of waiting for the step'
 }
 
 function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
