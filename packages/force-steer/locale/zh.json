@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "强制中断插队",
+    "description": "插队消息立刻打断正在执行的回合，不再等当前模型步及其工具调用结束。",
+    "detail": "docs/DETAIL.md"
+  }
+}
