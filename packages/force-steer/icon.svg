@@ -1,0 +1,18 @@
+<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <!-- Incoming arrow breaks through a wall: an interrupt, not a queue. -->
+  <defs>
+    <linearGradient id="forceSteerBolt" x1="6" y1="18" x2="30" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4F8EF7"/>
+      <stop offset="1" stop-color="#2F6BE0"/>
+    </linearGradient>
+  </defs>
+  <!-- The wall being cut: two segments with a gap the arrow passes through -->
+  <rect x="21" y="6" width="3.4" height="8.2" rx="1.7" fill="#9AA7B8"/>
+  <rect x="21" y="21.8" width="3.4" height="8.2" rx="1.7" fill="#9AA7B8"/>
+  <!-- Arrow shaft -->
+  <path d="M7 18h15.2" stroke="url(#forceSteerBolt)" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- Arrow head -->
+  <path d="M20.4 12.6 28.6 18l-8.2 5.4v-3.1l4.3-2.3-4.3-2.3v-3.1Z" fill="url(#forceSteerBolt)"/>
+  <!-- Motion tick marks: speed of the interrupt -->
+  <path d="M4.2 12.4h4.1M3 18h3.3M4.2 23.6h4.1" stroke="#9AA7B8" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
