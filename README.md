@@ -17,6 +17,7 @@ version, and can be installed, enabled, disabled and updated on its own.
 | [`@yousen/dsh-cb-model-sync`](packages/cb-model-sync) | Aggregates and deduplicates the model catalogs of CodeBuddy IDE, WorkBuddy and CodeBuddy Code CLI into DSH, live and without a restart. | Any | Read-only towards all three products; makes no network requests. |
 | [`@yousen/dsh-superagent-lite`](packages/superagent-lite) | A sidebar Superagent panel: each task runs in its own worker session, coordinated by one router session. | Any | State lives under `$DSH_HOME/profiles/<profile>/superagent-lite/`. |
 | [`@yousen/dsh-learning-quiz`](packages/learning-quiz) | Turns a ```` ```quiz ```` block in an answer into an interactive self-check card with hints, instant feedback and a final score — computed locally in the browser. | Any | Adds a runtime `learning-quiz` skill. |
+| [`@yousen/dsh-force-steer`](packages/force-steer) | Makes an inserted prompt interrupt the running turn immediately, instead of waiting for the current model step and its tool calls to finish. | Any | Wraps `sessionController.prompt`; only `steer` prompts for a running, non-subagent session are interrupted. |
 
 `codebuddy-plugins/` holds a **CodeBuddy** plugin (not a DSH bundle); see [its own README](codebuddy-plugins/codebuddy-model-sync).
 
@@ -110,6 +111,7 @@ dsh plugin --profile <profile> remove @yousen/dsh-<name>
 | [`@yousen/dsh-cb-model-sync`](packages/cb-model-sync) | 把 CodeBuddy IDE、WorkBuddy、CodeBuddy Code CLI 的模型清单聚合并去重后同步进 DSH，实时生效、无需重启。 | 任意 | 对三个产品只读，不联网。 |
 | [`@yousen/dsh-superagent-lite`](packages/superagent-lite) | 侧边栏 Superagent 区：每个任务在独立执行会话中完成，由一个统筹会话协调。 | 任意 | 状态存于 `$DSH_HOME/profiles/<profile>/superagent-lite/`。 |
 | [`@yousen/dsh-learning-quiz`](packages/learning-quiz) | 把回答里的 ```` ```quiz ```` 块变成可交互自测卡片：提示灯泡、逐题即时反馈、总成绩，全部在浏览器本地计算。 | 任意 | 会注册一个运行时 `learning-quiz` 技能。 |
+| [`@yousen/dsh-force-steer`](packages/force-steer) | 让插队消息立刻打断正在执行的回合，不再等当前模型步及其工具调用结束。 | 任意 | 包装 `sessionController.prompt`；只中断「正在运行、非子代理会话」的 `steer` 消息。 |
 
 ### 安装
 
