@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "One-liner",
+    "description": "Every answer closes with a one-sentence summary bubble, while the answer body stays as long as the task needs.",
+    "detail": "docs/DETAIL.md"
+  }
+}
