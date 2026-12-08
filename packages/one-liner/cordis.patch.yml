@@ -1,0 +1,14 @@
+# One-liner: close every answer with a one-sentence bubble.
+#
+# The Host row registers a permanent system-prompt section, which is what makes
+# the rule unconditional: skills only fire when the user asks for one, while a
+# prompt section is re-assembled into every request. The client row renders the
+# `oneline` fence as a bubble instead of a raw code block.
+- insert:
+    - id: one-liner
+      name: '@yousen/dsh-one-liner'
+      config:
+        enabled: true
+        # Language of the injected instruction. The bubble itself always follows
+        # the user's language; this only picks the wording of the rule.
+        language: zh
