@@ -1,0 +1,5 @@
+- insert:
+    - id: message-actions
+      name: '@yousen/dsh-message-actions'
+      config:
+        enabled: true

@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "Message actions",
+    "description": "Add Edit and Rewind buttons beside every message you sent. Edit changes the text and resends it; Rewind rolls the conversation back to that message and discards everything after it. Both open a new session that ends at the chosen message, so the original conversation stays intact and you can switch back. Turning this plugin off removes the buttons and nothing else; earlier rewinds stay applied."
+  },
+  "edit": "Edit",
+  "editLabel": "Edit this message",
+  "editHint": "Ctrl+Enter to resend, Esc to cancel",
+  "rewind": "Rewind",
+  "rewindTitle": "Roll the conversation back to this message",
+  "rewindConfirm": "Roll the conversation back to this message? Everything after it is left out of a new session; the original stays intact.",
+  "saveAndResend": "Save and resend",
+  "sending": "Sending…",
+  "cancel": "Cancel"
+}

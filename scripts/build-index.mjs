@@ -101,6 +101,7 @@ const categoryOf = name => ({
   'nu-executor': 'tools',
   'one-liner': 'ui',
   'force-steer': 'session',
+  'message-actions': 'session',
 })[name] ?? 'workflow';
 
 const names = fs.readdirSync(packagesDir).filter(name => fs.statSync(path.join(packagesDir, name)).isDirectory()).sort();

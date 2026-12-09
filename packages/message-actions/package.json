@@ -1,0 +1,62 @@
+{
+  "name": "@yousen/dsh-message-actions",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Edit and rewind from any message you sent: change its text and resend, or roll the conversation back to just before it.",
+  "descriptionZh": "编辑或回退任意一条你发出的消息：改完重发，或把对话回退到它之前。",
+  "author": {
+    "name": "yousen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/github-yousen/dsh-plugins.git",
+    "directory": "packages/message-actions"
+  },
+  "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/message-actions#readme",
+  "bugs": {
+    "url": "https://github.com/github-yousen/dsh-plugins/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "message",
+    "edit",
+    "undo",
+    "rewind"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}
