@@ -1,35 +1,37 @@
 /**
- * Message actions: Edit and Rewind buttons beside every message you sent.
+ * Message actions: Edit and Rewind above every message you sent.
  *
- * The whole feature is Client-side because both operations are existing Session
- * capabilities:
+ * ## Where the buttons live, and why
  *
- * - `ctx.sessions.fork({ sessionId, atSeq })` cuts a new Session at an exact
- *   inclusive event boundary.
- * - `ctx.uiWorkspace.openSession(id)` switches to a session.
- * - `session.prompt(content, 'queue')` sends text into a session.
+ * `conversation.chat.user.before` is the slot the host renders directly above a
+ * user bubble. Registering into it adds a decoration without replacing anything,
+ * so the bubble, the attachments, the reference summary and the host's own
+ * copy/branch/clock action row all keep rendering exactly as the host renders
+ * them.
  *
- * ## Why this replaces the `user` renderer
+ * An earlier version replaced the `user` renderer on `conversation.chat.node`
+ * instead, which lost the host's action row: `UserStyleBubble` composes the
+ * `user.before` chain, the content Factory and its own `actions` callback, and the
+ * last one cannot be reached from outside.
  *
- * `conversation.chat.user.before` is the natural home for a decoration, but its
- * owner props are only `{ source, kind }`, and `source` for an ordinary message
- * is `{ kind: 'user' }` — no event `seq`, no text. A rewind must address an
- * exact event, so that slot cannot carry this feature.
+ * ## How a message is addressed
  *
- * `conversation.chat.node` is keyed by node kind and reusing a key replaces that
- * kind's renderer. Registering `user` again therefore takes over the row, which
- * gives this module `node.data` with `seq`, `content`, `time`, `source`,
- * `referenceLabels` and `skillNames`. To keep the host's presentation, the row
- * delegates its bubble to the `conversation.chat.user.content` Factory — the same
- * one the shipped renderer uses — so the bubble, attachments and reference
- * summary look unchanged.
+ * The slot's owner props are `{ source, kind }`, and `source` for a human message
+ * is `{ kind: 'user', rpcId }`. The `rpcId` is the prompt RPC identity that the
+ * durable `user/message` event echoes, so it identifies exactly one event. This
+ * module reads the Session's event window, indexes those events by `rpcId`, and
+ * resolves the rendered row's `rpcId` to its event `seq` and text — no render
+ * order assumption, no text matching.
  *
- * ## Rewind is a fork, not a truncation
+ * A row whose `rpcId` is absent (an imported or hand-seeded message) renders no
+ * actions rather than guessing.
  *
- * The Session log is append-only and the Session Controller exposes no truncate
- * command, so a rewind creates a Session that ends at the chosen message and
- * opens it. The original conversation is untouched, which makes a mistaken
- * rewind recoverable by switching back.
+ * ## Why a rewind is a fork
+ *
+ * The Session log is append-only and the Session Controller has no truncate
+ * command; `updateQueue`'s `edit`/`remove` apply only to input that has not been
+ * admitted yet. A rewind is therefore `sessions.fork({ sessionId, atSeq })`
+ * followed by opening the child, so the original conversation stays intact.
  *
  * @module @yousen/dsh-message-actions/client
  */
@@ -39,7 +41,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const { useCallback, useEffect, useRef, useState } = React;
+    const { useCallback, useEffect, useMemo, useRef, useState } = React;
     const zh = require('./locale/zh.json');
     const en = require('./locale/en.json');
 
@@ -47,15 +49,14 @@ window.__ModuleLoader__.load({
     const NS = 'messageActions';
 
     const CSS = `
-.ma-row{display:flex;flex-direction:column;align-items:flex-end;gap:2px;width:100%}
-.ma-bar{display:flex;align-items:center;gap:2px;opacity:.62;transition:opacity .12s ease}
+.ma-bar{display:inline-flex;align-items:center;gap:2px;margin:0 0 4px;opacity:.5;transition:opacity .12s ease}
 .ma-bar:hover,.ma-bar:focus-within{opacity:1}
 .ma-btn{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer}
 .ma-btn:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .ma-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .ma-btn[aria-disabled="true"]{opacity:.45;cursor:default;pointer-events:none}
 .ma-btn svg{width:13px;height:13px;flex:none}
-.ma-editor{display:flex;flex-direction:column;gap:6px;width:100%;margin:6px 0 2px;padding:8px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-overlay);box-sizing:border-box}
+.ma-editor{display:flex;flex-direction:column;gap:6px;width:100%;margin:0 0 6px;padding:8px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-overlay);box-sizing:border-box}
 .ma-textarea{width:100%;min-height:64px;max-height:40vh;resize:vertical;padding:6px 8px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.5;box-sizing:border-box}
 .ma-textarea:focus{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}
 .ma-editor-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
@@ -86,25 +87,27 @@ window.__ModuleLoader__.load({
         .trim();
     }
 
-    /** The prepared content shape the user.content Factory expects. */
-    function prepareContent(data) {
-      const parts = Array.isArray(data.content) ? data.content : [];
-      const text = textOf(parts);
-      const attachments = [];
-      const extraBlocks = [];
-      for (const part of parts) {
-        if (!part || typeof part !== 'object') continue;
-        if (part.type === 'text') continue;
-        if (part.type === 'image' && part.image) attachments.push({ type: 'image', image: part.image });
-        else if (part.type === 'file' && part.file) attachments.push({ type: 'file', file: part.file });
-        else extraBlocks.push(part);
+    /**
+     * Index the human messages in one event window by their prompt `rpcId`.
+     *
+     * @param entries - the Session event window entries.
+     * @returns rpcId to `{ text, seq }`, for messages that carry both.
+     */
+    function indexByRpcId(entries) {
+      const byRpcId = new Map();
+      if (!Array.isArray(entries)) return byRpcId;
+      for (const entry of entries) {
+        const event = entry && (entry.event || entry);
+        if (!event || event.type !== 'user/message') continue;
+        const data = event.data;
+        const source = data && data.source;
+        if (!source || source.kind !== 'user' || typeof source.rpcId !== 'string') continue;
+        if (typeof event.seq !== 'number') continue;
+        const text = textOf(data.content);
+        if (text === '') continue;
+        byRpcId.set(source.rpcId, { text, seq: event.seq });
       }
-      return {
-        text,
-        attachments,
-        extraBlocks,
-        ...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels },
-      };
+      return byRpcId;
     }
 
     /**
@@ -148,8 +151,8 @@ window.__ModuleLoader__.load({
         setBusy(true);
         setError('');
         try {
-          // Inclusive of this message: the child keeps the message and drops
-          // everything the assistant did afterwards.
+          // Inclusive of this message: the child keeps it and drops everything
+          // the assistant did afterwards.
           const childId = await sessions.fork({ sessionId, atSeq: seq });
           workspace.openSession(childId);
         } catch (cause) {
@@ -237,36 +240,29 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The `user` row: the host's bubble plus this plugin's action bar.
+     * The decoration above one user bubble.
      *
-     * @param props - the keyed `conversation.chat.node` props plus the injected
-     *   Session operations.
-     * @returns the message row.
+     * @param props - the slot owner props plus the injected Session data.
+     * @returns the action bar, or nothing when the message cannot be addressed.
      */
-    function UserRowWithActions(props) {
-      const { node, renderFactorySlot, loadImage, t, sessionId, sessions, workspace } = props;
-      const data = (node && node.data) || {};
-      const text = textOf(data.content);
-      const seq = data.seq;
-      const prepared = React.useMemo(() => prepareContent(data), [data]);
-      const facts = React.useMemo(() => ({
-        ...data.referenceLabels === undefined ? {} : { sessionLabels: data.referenceLabels },
-        ...data.skillNames === undefined ? {} : { skillNames: data.skillNames },
-      }), [data.referenceLabels, data.skillNames]);
+    function UserBeforeActions(props) {
+      const { source, kind, sessionId, sessions, workspace, byRpcId, t } = props;
+      const message = useMemo(() => {
+        if (kind !== 'user' || sessionId === undefined) return null;
+        const rpcId = source && typeof source.rpcId === 'string' ? source.rpcId : undefined;
+        return rpcId === undefined ? null : byRpcId.get(rpcId) ?? null;
+      }, [kind, sessionId, source, byRpcId]);
 
-      const bubble = renderFactorySlot('conversation.chat.user.content', {
-        content: prepared,
-        loadImage,
-        facts,
-        interactive: true,
+      if (message === null) return null;
+
+      return h(MessageActions, {
+        text: message.text,
+        seq: message.seq,
+        sessionId,
+        sessions,
+        workspace,
+        t,
       });
-
-      const actionable = typeof seq === 'number' && text !== '' && sessionId !== undefined;
-      return h('div', { className: 'ma-row', 'data-message-actions': actionable ? '' : undefined },
-        bubble,
-        actionable
-          ? h(MessageActions, { text, seq, sessionId, sessions, workspace, t })
-          : null);
     }
 
     return {
@@ -275,17 +271,19 @@ window.__ModuleLoader__.load({
         const sessions = ctx.sessions;
         const workspace = ctx.uiWorkspace;
 
-        // The dictionaries live in the bundle's own locale files; register them
-        // here because a slot entry receives no plugin config or locale seat.
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'message-actions: dictionaries');
 
-        ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
-          name: 'conversation.chat.node',
-          key: 'user',
+        ctx.slots.inject('conversation.chat.user.before', () => ctx.slots.register({
+          name: 'conversation.chat.user.before',
           locale: NS,
-          children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },
-          inject: (sessionId) => ({ sessionId, sessions, workspace }),
-        }, UserRowWithActions));
+          inject: (sessionId) => {
+            // `eventSource` is the contiguous event window reserved for
+            // Conversation assembly; `session` is the outward face and exposes
+            // no event list of its own.
+            const entries = sessions.binding(sessionId)?.eventSource?.getSnapshot?.()?.entries ?? [];
+            return { sessionId, sessions, workspace, byRpcId: indexByRpcId(entries) };
+          },
+        }, UserBeforeActions));
       },
     };
   },
