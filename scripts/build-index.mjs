@@ -42,15 +42,25 @@ const CATEGORIES = {
   model: { en: 'Model', zh: '模型' },
   workflow: { en: 'Workflow', zh: '工作流' },
   learning: { en: 'Learning', zh: '学习' },
+  tools: { en: 'Tools', zh: '工具' },
+  ui: { en: 'Interface', zh: '界面' },
 };
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-/** A package directory is publishable when it declares a bundle patch and is not private. */
+/**
+ * A package directory is publishable when it declares a bundle patch.
+ *
+ * `private: true` is an npm guard that stops an accidental `npm publish` to the
+ * registry; it says nothing about distribution. A format-1 index installs a
+ * commit-pinned Git subdirectory, which never consults that flag, and the DSH
+ * validator does not check it either — it only applies to bundles shipped
+ * inside the DSH installation. Listed packages are therefore allowed to stay
+ * private so their authors keep the publish guard.
+ */
 function readPackage(dir) {
   const manifest = readJson(path.join(dir, 'package.json'));
   const problems = [];
-  if (manifest.private === true) problems.push('package.json is private; an index cannot list it');
   if (typeof manifest.dsh?.bundle?.patch !== 'string') problems.push('package.json declares no dsh.bundle.patch');
   else if (!fs.existsSync(path.join(dir, manifest.dsh.bundle.patch))) problems.push('dsh.bundle.patch file is missing');
   if (typeof manifest.name !== 'string' || manifest.name === '') problems.push('package.json has no name');
@@ -88,6 +98,9 @@ const categoryOf = name => ({
   'cb-model-sync': 'model',
   'superagent-lite': 'workflow',
   'learning-quiz': 'learning',
+  'nu-executor': 'tools',
+  'one-liner': 'ui',
+  'force-steer': 'session',
 })[name] ?? 'workflow';
 
 const names = fs.readdirSync(packagesDir).filter(name => fs.statSync(path.join(packagesDir, name)).isDirectory()).sort();
