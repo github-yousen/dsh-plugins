@@ -218,10 +218,18 @@ function resolveNu(configured) {
  * Swapping the binary left that declaration contradicting the behaviour, and a
  * model that followed it wrote PowerShell that `nu` rejects.
  *
- * The notice states only which shell actually runs. It deliberately does not
- * enumerate Nushell syntax: the model already knows the language, and a syntax
- * digest in every request costs tokens and would go stale as `nu` evolves.
- * Real syntax errors surface in the command result, which is the better teacher.
+ * The notice states which shell runs, and one capability the shell offers but
+ * the tool does not: several `pwsh` calls issued together execute one after
+ * another, because `dsh-tool-pwsh` declares no `isConcurrencySafe` classifier
+ * and `dsh-tools` schedules undeclared tools exclusively. Nushell can run those
+ * tasks concurrently inside ONE call with `par-each`, so the notice names it —
+ * that is the only way a caller reaches concurrency without patching the tool,
+ * whose classifier cannot be re-injected from outside `defineTool`.
+ *
+ * It deliberately does not enumerate Nushell syntax beyond that one construct:
+ * the model already knows the language, and a syntax digest in every request
+ * costs tokens and would go stale as `nu` evolves. Real syntax errors surface in
+ * the command result, which is the better teacher.
  *
  * Placed immediately after `TOOL_PWSH` so it is read with the text it corrects.
  *
@@ -232,6 +240,23 @@ function shellDialectNotice() {
     '## Shell: Nushell',
     '',
     'The `pwsh` tool above still carries PowerShell wording, but this profile executes its commands with **Nushell** (`nu -c`). Write Nushell syntax; the PowerShell-specific guidance in that description does not apply.',
+    '',
+    '### Run independent tasks concurrently',
+    '',
+    'Separate `pwsh` calls issued in one message run **one after another**, not in parallel. To overlap independent work, do it inside ONE call with `par-each`; it starts each item concurrently and is several times faster than `each` for I/O, network or process-bound work:',
+    '',
+    '```nu',
+    '# 4 tasks that each sleep 500ms: ~2s with each, ~0.6s with par-each',
+    '[1 2 3 4] | par-each { |i| do-something $i }',
+    '',
+    '# external programs run concurrently too; use ^ to reach a program a built-in shadows',
+    '[a b c] | par-each { |name| ^git -C $name fetch --all }',
+    '',
+    '# -k keeps the input order in the result instead of completion order',
+    '[1 2 3 4] | par-each -k { |i| expensive $i }',
+    '```',
+    '',
+    'Use it only when the tasks do not depend on each other and do not write the same file. For anything that mutates shared state, keep `each` (or a plain sequence): concurrent writers race.',
   ].join('\n')
 }
 function valueOf(field) {
