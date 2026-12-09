@@ -60,6 +60,7 @@
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** Cordis plugin display name. */
 export const name = 'nu-executor'
@@ -72,15 +73,46 @@ let loadedCache
 /**
  * Locate the Harness installation root that owns the shell packages.
  *
- * @returns the anchor directory, or undefined when none resolves.
+ * `DSH_INSTALL_DIR` is set by the CLI launcher, but the Desktop main process
+ * does not export it to a profile-installed bundle, so relying on it alone
+ * failed there with "cannot locate @deepseek-ai/dsh-pwsh-sandbox". The anchors
+ * below derive the same location from facts that always exist:
+ *
+ * - the running executable, whose `resources/app.asar` holds every package;
+ * - this module's own directory, which sits in the profile and therefore two
+ *   levels below the profile root rather than in the installation.
+ *
+ * Each candidate is a directory Node resolves a bare specifier from, so the
+ * installation's `node_modules` and the `@deepseek-ai` scope folder both work.
+ *
+ * @returns candidate anchor directories, most specific first.
  */
 function findAnchor() {
-  const anchors = [
-    process.env.DSH_INSTALL_DIR,
-    process.env.DSH_NODE_EXECUTABLE ? dirname(process.env.DSH_NODE_EXECUTABLE) : undefined,
-    // The Desktop build keeps every package beside the CLI package.
-    'D:\\app\\DSHDesktop\\resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh',
-  ].filter(anchor => typeof anchor === 'string' && anchor.length > 0)
+  const anchors = []
+
+  const push = value => {
+    if (typeof value === 'string' && value.length > 0 && !anchors.includes(value)) anchors.push(value)
+  }
+
+  push(process.env.DSH_INSTALL_DIR)
+
+  // Desktop: <install>/resources/app.asar/dsh/node_modules
+  const exe = process.execPath
+  if (typeof exe === 'string' && exe.length > 0) {
+    const installRoot = dirname(exe)
+    push(join(installRoot, 'resources', 'app.asar', 'dsh', 'node_modules'))
+    push(join(installRoot, 'resources', 'app', 'dsh', 'node_modules'))
+  }
+
+  if (process.env.DSH_NODE_EXECUTABLE) {
+    const exeDir = dirname(process.env.DSH_NODE_EXECUTABLE)
+    push(join(exeDir, 'resources', 'app.asar', 'dsh', 'node_modules'))
+    push(exeDir)
+  }
+
+  // npm install: the CLI package itself is the anchor.
+  push(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'))
+
   return anchors
 }
 
