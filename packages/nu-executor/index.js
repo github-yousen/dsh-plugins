@@ -211,12 +211,44 @@ function resolveNu(configured) {
 }
 
 /**
- * Read a config field that may arrive as a Schemastery volatile accessor or as a
- * plain value, depending on how cordis resolved the row.
+ * The system-prompt notice that corrects the tool contract.
  *
- * @param field - the raw config field.
- * @returns the underlying value.
+ * `ctx.shell` is only the execution seam: the model-facing tool is still
+ * `@deepseek-ai/dsh-tool-pwsh`, whose name, description and parameter text all
+ * say "PowerShell" and whose guidance names `$env:NAME`, `$HOME` and
+ * ConstrainedLanguage. Swapping the binary therefore left the declaration
+ * contradicting the behaviour, and a model that follows the tool description
+ * writes PowerShell and is rejected by `nu`.
+ *
+ * This section is placed immediately after `TOOL_PWSH` so it is read together
+ * with that description, and it states the dialect that actually runs. It only
+ * describes; the executor keeps every capability the base already owns.
+ *
+ * @returns the section text.
  */
+function shellDialectNotice() {
+  return [
+    '## Shell dialect: Nushell, not PowerShell',
+    '',
+    'The `pwsh` tool above still carries PowerShell wording, but in this profile its commands are executed by **Nushell** (`nu -c <command>`). The tool name, the `pwsh -Command` reference and the PowerShell-specific advice in its description do not apply. Write Nushell syntax.',
+    '',
+    'What still holds from that description: pass `workdir` instead of using `cd`; native Windows paths (`C:\\...`); long output is truncated to its tail; non-zero exits appear as `[exit code: N]`; a force-killed command settles as `[exit code: 1]` without a signal marker; the file sandbox and its `[sandbox: ...]` denials are unchanged; verify a resolved absolute path before any delete or move.',
+    '',
+    'What does not hold, and what to write instead:',
+    '',
+    '- **Variables** — `$name = value` is a parse error. Declare with `let name = value` (immutable) or `mut name = value`, and read it back as `$name`. Environment variables are `$env:NAME` to read and `let-env`/`with-env` to set; `$HOME`, `$env:TEMP` and friends are spelled `$env.HOME`, `$env.TEMP`.',
+    '- **Pipelines** — `cmd 2>&1` is not a redirect. Use `out+err>` to merge, `err>` for stderr, `out>` for stdout. `&&` and `||` are unsupported: chain with `;`, or branch with `if ... { }` / `try { } catch { }`.',
+    "- **Cmdlets** — no `Select-String`, `Select-Object`, `Where-Object`, `ForEach-Object`, `Get-ChildItem`, `Set-Location`, `Test-Path`, `Out-File`. The Nushell equivalents are `find`, `select`, `where`, `each`, `ls`, `cd`, `path exists`, `save`.",
+    '- **External programs** — a program is run by its bare name (`git status`); a Nushell built-in that shadows it is escaped with a caret (`^ls`), which is the opposite of PowerShell where `ls` is the alias and the executable needs its full name.',
+    '- **Strings** — single quotes are literal, double quotes interpolate and treat `\\U`, `\\n` and similar as escapes, so a Windows path in double quotes can fail with "unrecognized escape sequence". Prefer single quotes for paths.',
+    '- **ConstrainedLanguage** — that whole paragraph does not apply; Nushell has no PowerShell language modes, no .NET static calls and no `Add-Type`.',
+    '- **Exit codes** — `exit N` sets the status; a failing external command propagates its own code; a Nushell-level error yields 1.',
+    '',
+    'When a command fails with a Nushell parser error such as `expected valid variable name`, `external command not found` or `unrecognized escape sequence`, the cause is PowerShell syntax, not a missing capability. Rewrite that command in Nushell and retry once; do not escalate permissions or conclude the task is impossible.',
+    '',
+    'For anything longer than a couple of lines, prefer writing a script file and running it (`node script.cjs`, `nu script.nu`) over composing a long inline pipeline: it avoids the dialect entirely and is easier to debug.',
+  ].join('\n')
+}
 function valueOf(field) {
   return typeof field?.get === 'function' ? field.get() : field
 }
@@ -293,7 +325,7 @@ export function defineNuExecutor(Base, schema, nuPath) {
      * omitting it failed with
      * `cannot get property "sandboxPolicy" without inject`.
      */
-    static inject = ['subprocess', 'sandbox', 'sandboxPolicy']
+    static inject = ['subprocess', 'sandbox', 'sandboxPolicy', 'systemPrompt']
 
     /**
      * The complete config schema.
@@ -331,6 +363,24 @@ export function defineNuExecutor(Base, schema, nuPath) {
         ctx?.logger?.('nu-executor')?.info?.(`nu-executor: 命令行后端 = Nushell（${this.nuPath}）`)
       } catch {
         // A logger problem must not change which backend is active.
+      }
+      // Correct the tool contract in the prompt: the `pwsh` tool still describes
+      // PowerShell, and without this notice a model follows that description and
+      // writes syntax `nu` rejects. Placed just after TOOL_PWSH so the correction
+      // is read next to the text it corrects.
+      try {
+        const order = ctx.systemPrompt.getSectionOrder('TOOL_PWSH')
+        ctx.systemPrompt.section({
+          name: 'nu-executor:shell-dialect',
+          order: Number.isFinite(order) ? order + 1 : 1011,
+          // Literal: the syntax examples must reach the model byte-for-byte.
+          interpolate: false,
+          text: shellDialectNotice(),
+        })
+      } catch (error) {
+        ctx?.logger?.('nu-executor')?.warn?.(
+          `nu-executor: 无法注入 shell 方言提示，模型仍会看到 PowerShell 措辞：${String(error)}`,
+        )
       }
     }
 
