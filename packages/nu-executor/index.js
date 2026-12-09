@@ -214,39 +214,24 @@ function resolveNu(configured) {
  * The system-prompt notice that corrects the tool contract.
  *
  * `ctx.shell` is only the execution seam: the model-facing tool is still
- * `@deepseek-ai/dsh-tool-pwsh`, whose name, description and parameter text all
- * say "PowerShell" and whose guidance names `$env:NAME`, `$HOME` and
- * ConstrainedLanguage. Swapping the binary therefore left the declaration
- * contradicting the behaviour, and a model that follows the tool description
- * writes PowerShell and is rejected by `nu`.
+ * `@deepseek-ai/dsh-tool-pwsh`, whose name and description say "PowerShell".
+ * Swapping the binary left that declaration contradicting the behaviour, and a
+ * model that followed it wrote PowerShell that `nu` rejects.
  *
- * This section is placed immediately after `TOOL_PWSH` so it is read together
- * with that description, and it states the dialect that actually runs. It only
- * describes; the executor keeps every capability the base already owns.
+ * The notice states only which shell actually runs. It deliberately does not
+ * enumerate Nushell syntax: the model already knows the language, and a syntax
+ * digest in every request costs tokens and would go stale as `nu` evolves.
+ * Real syntax errors surface in the command result, which is the better teacher.
+ *
+ * Placed immediately after `TOOL_PWSH` so it is read with the text it corrects.
  *
  * @returns the section text.
  */
 function shellDialectNotice() {
   return [
-    '## Shell dialect: Nushell, not PowerShell',
+    '## Shell: Nushell',
     '',
-    'The `pwsh` tool above still carries PowerShell wording, but in this profile its commands are executed by **Nushell** (`nu -c <command>`). The tool name, the `pwsh -Command` reference and the PowerShell-specific advice in its description do not apply. Write Nushell syntax.',
-    '',
-    'What still holds from that description: pass `workdir` instead of using `cd`; native Windows paths (`C:\\...`); long output is truncated to its tail; non-zero exits appear as `[exit code: N]`; a force-killed command settles as `[exit code: 1]` without a signal marker; the file sandbox and its `[sandbox: ...]` denials are unchanged; verify a resolved absolute path before any delete or move.',
-    '',
-    'What does not hold, and what to write instead:',
-    '',
-    '- **Variables** — `$name = value` is a parse error. Declare with `let name = value` (immutable) or `mut name = value`, and read it back as `$name`. Environment variables are `$env:NAME` to read and `let-env`/`with-env` to set; `$HOME`, `$env:TEMP` and friends are spelled `$env.HOME`, `$env.TEMP`.',
-    '- **Pipelines** — `cmd 2>&1` is not a redirect. Use `out+err>` to merge, `err>` for stderr, `out>` for stdout. `&&` and `||` are unsupported: chain with `;`, or branch with `if ... { }` / `try { } catch { }`.',
-    "- **Cmdlets** — no `Select-String`, `Select-Object`, `Where-Object`, `ForEach-Object`, `Get-ChildItem`, `Set-Location`, `Test-Path`, `Out-File`. The Nushell equivalents are `find`, `select`, `where`, `each`, `ls`, `cd`, `path exists`, `save`.",
-    '- **External programs** — a program is run by its bare name (`git status`); a Nushell built-in that shadows it is escaped with a caret (`^ls`), which is the opposite of PowerShell where `ls` is the alias and the executable needs its full name.',
-    '- **Strings** — single quotes are literal, double quotes interpolate and treat `\\U`, `\\n` and similar as escapes, so a Windows path in double quotes can fail with "unrecognized escape sequence". Prefer single quotes for paths.',
-    '- **ConstrainedLanguage** — that whole paragraph does not apply; Nushell has no PowerShell language modes, no .NET static calls and no `Add-Type`.',
-    '- **Exit codes** — `exit N` sets the status; a failing external command propagates its own code; a Nushell-level error yields 1.',
-    '',
-    'When a command fails with a Nushell parser error such as `expected valid variable name`, `external command not found` or `unrecognized escape sequence`, the cause is PowerShell syntax, not a missing capability. Rewrite that command in Nushell and retry once; do not escalate permissions or conclude the task is impossible.',
-    '',
-    'For anything longer than a couple of lines, prefer writing a script file and running it (`node script.cjs`, `nu script.nu`) over composing a long inline pipeline: it avoids the dialect entirely and is easier to debug.',
+    'The `pwsh` tool above still carries PowerShell wording, but this profile executes its commands with **Nushell** (`nu -c`). Write Nushell syntax; the PowerShell-specific guidance in that description does not apply.',
   ].join('\n')
 }
 function valueOf(field) {
