@@ -403,13 +403,21 @@ window.__ModuleLoader__.load({
               .filter(Boolean);
             if (pts.length === 0) return null;
             const line = pts.map((p) => p.join(',')).join(' ');
-            const baseY = yOf(spec.stacked ? 0 : bounds.min, bounds);
+            // A stacked area fills from this series' own baseline to its top.
+            // Filling every layer from zero instead would paint overlapping
+            // translucent bands that read as three independent areas.
+            const basePts = s.values
+              .map((v, i) => (v === null ? null : [pad.left + bandW * (i + 0.5), yOf(spec.stacked ? stackedBase(si, i) : bounds.min, bounds)]))
+              .filter(Boolean);
             const first = pts[0];
             const last = pts[pts.length - 1];
             const fit = s.trendlines.length > 0 ? linearFit(s.values) : null;
+            const areaPath = basePts.length === pts.length
+              ? `M${pts.map((p) => p.join(',')).join(' L')} L${basePts.slice().reverse().map((p) => p.join(',')).join(' L')} Z`
+              : null;
             return h('g', { key: 'ln' + si, className: 'vz-mark', 'data-dim': dim, onMouseEnter: () => setHover(si), onMouseLeave: () => setHover(null) },
-              isArea
-                ? h('path', { d: `M${first[0]},${baseY} L${line.replace(/ /g, ' L')} L${last[0]},${baseY} Z`, fill: colour, opacity: 0.28 })
+              isArea && areaPath !== null
+                ? h('path', { d: areaPath, fill: colour, opacity: spec.stacked ? 0.75 : 0.28 })
                 : null,
               h('polyline', { fill: 'none', stroke: colour, 'stroke-width': 2, 'stroke-linejoin': 'round', points: line }),
               spec.type === 'marker_line' || spec.type === 'line'
