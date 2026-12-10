@@ -102,6 +102,7 @@ const categoryOf = name => ({
   'one-liner': 'ui',
   'force-steer': 'session',
   'message-actions': 'session',
+  'visualizer': 'ui',
 })[name] ?? 'workflow';
 
 const names = fs.readdirSync(packagesDir).filter(name => fs.statSync(path.join(packagesDir, name)).isDirectory()).sort();

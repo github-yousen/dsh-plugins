@@ -1,0 +1,61 @@
+{
+  "name": "@yousen/dsh-visualizer",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Render charts and structured tables from fenced blocks in an answer: line, bar, stacked bar, pie, donut and a themed data table, all following the host's light and dark theme.",
+  "descriptionZh": "把回答里的围栏块渲染成图表和结构化表格：折线、柱状、堆叠柱、饼图、环形图，以及跟随主题的数据表。",
+  "author": {
+    "name": "yousen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/github-yousen/dsh-plugins.git",
+    "directory": "packages/visualizer"
+  },
+  "homepage": "https://github.com/github-yousen/dsh-plugins/tree/main/packages/visualizer#readme",
+  "bugs": {
+    "url": "https://github.com/github-yousen/dsh-plugins/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "chart",
+    "visualization",
+    "table"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

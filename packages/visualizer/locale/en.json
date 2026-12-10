@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "title": "Visualizer",
+    "description": "Render a ```chart or ```datatable fenced block in an answer as a chart or a themed table instead of raw code. Charts cover line, bar, stacked bar, pie and donut; every series colour follows the host theme, so light and dark both stay readable. Values are drawn exactly as the block states them and are never recomputed. While the block is still streaming the source stays visible, so a half-written spec never renders as a broken chart. Turning this plugin off leaves such blocks as ordinary code."
+  },
+  "noData": "No data",
+  "total": "Total"
+}

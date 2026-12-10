@@ -1,0 +1,5 @@
+- insert:
+    - id: visualizer
+      name: '@yousen/dsh-visualizer'
+      config:
+        enabled: true
