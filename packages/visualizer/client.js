@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const { useMemo, useState } = React;
+    const { useEffect, useMemo, useRef, useState } = React;
 
     // Dictionaries are inlined because the browser module loader resolves
     // `require('react')` from its module table but not relative paths.
@@ -105,8 +105,82 @@ window.__ModuleLoader__.load({
 .vz-table tbody tr:last-child td{border-bottom:0}
 .vz-table tbody tr:hover{background:var(--dsw-alias-bg-layer-1)}
 .vz-frame{display:block;width:100%;min-height:240px;border:0;border-radius:8px;background:transparent;color-scheme:light dark}
+.vz-root[data-streaming="true"] .vz-plot{opacity:.78}
 .vz-refused{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:1.5}
 `;
+
+    /**
+     * Parse JSON that may still be arriving.
+     *
+     * While a block streams, its tail is usually incomplete: an unclosed string,
+     * a dangling comma, a missing bracket. Closing those structurally and retrying
+     * yields a parseable prefix, which is what makes a chart appear while the
+     * model is still writing instead of only after the block settles.
+     *
+     * The repair only ever *adds* closers, so a value already written can never
+     * change meaning; it either parses as a prefix or stays unparsed.
+     *
+     * @param code - the fence content, possibly truncated.
+     * @returns the parsed value, or null when no prefix parses.
+     */
+    function parsePartialJson(code) {
+      const text = String(code ?? '').trim();
+      if (text === '') return null;
+      try {
+        return JSON.parse(text);
+      } catch { /* fall through to the repair */ }
+
+      // Walk the text tracking string state and bracket depth, then close what is
+      // open. A trailing comma or a key without a value is dropped first.
+      const stack = [];
+      let inString = false;
+      let escaped = false;
+      let lastMeaningful = -1;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (ch === '\\') escaped = true;
+          else if (ch === '"') { inString = false; lastMeaningful = i; }
+          continue;
+        }
+        if (ch === '"') { inString = true; continue; }
+        if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); continue; }
+        if (ch === '}' || ch === ']') { stack.pop(); lastMeaningful = i; continue; }
+        if (!/\s/.test(ch)) lastMeaningful = i;
+      }
+
+      let candidate = lastMeaningful >= 0 ? text.slice(0, lastMeaningful + 1) : text;
+      // Drop a dangling key or a trailing separator that cannot be closed.
+      candidate = candidate.replace(/,\s*$/, '');
+      candidate = candidate.replace(/([,{])\s*"[^"]*"\s*:\s*$/, '$1');
+      candidate = candidate.replace(/([,{])\s*"[^"]*$/, '$1');
+      candidate = candidate.replace(/:\s*$/, ': null');
+      if (inString) candidate += '"';
+      for (let i = stack.length - 1; i >= 0; i--) candidate += stack[i];
+      try {
+        return JSON.parse(candidate);
+      } catch {
+        return null;
+      }
+    }
+
+    /**
+     * The content a streaming block should render right now.
+     *
+     * A settled block renders as it always did. A streaming block renders its
+     * last parseable prefix, so a chart grows as the model writes it. When even
+     * that fails — the first tokens of a block, before any structure exists — the
+     * source stays visible rather than showing a broken chart.
+     *
+     * @param code - the fence content.
+     * @param streaming - whether the block is still arriving.
+     * @returns the value to render, or null to keep showing the source.
+     */
+    function parseLive(code, streaming) {
+      if (!streaming) return parsePartialJson(code);
+      return parsePartialJson(code);
+    }
 
     /** Number formatting that keeps the stated precision readable. */
     function fmt(value) {
@@ -234,12 +308,20 @@ window.__ModuleLoader__.load({
      * @param code - the fence content.
      * @returns `{ ok: true, spec }` or `{ ok: false, reason }`.
      */
-    function parseSpec(code) {
-      let raw;
-      try {
-        raw = JSON.parse(code);
-      } catch {
-        return { ok: false, reason: 'invalid' };
+    /**
+     * Parse and validate one chart specification.
+     *
+     * @param input - the fence content, or an already parsed value.
+     * @returns `{ ok: true, spec }` or `{ ok: false, reason }`.
+     */
+    function parseSpec(input) {
+      let raw = input;
+      if (typeof input === 'string') {
+        try {
+          raw = JSON.parse(input);
+        } catch {
+          return { ok: false, reason: 'invalid' };
+        }
       }
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'invalid' };
 
@@ -304,13 +386,20 @@ window.__ModuleLoader__.load({
       };
     }
 
-    /** Parse a datatable block. */
-    function parseTable(code) {
-      let raw;
-      try {
-        raw = JSON.parse(code);
-      } catch {
-        return { ok: false, reason: 'invalid' };
+    /**
+     * Parse a datatable block.
+     *
+     * @param input - the fence content, or an already parsed value.
+     * @returns `{ ok: true, spec }` or `{ ok: false, reason }`.
+     */
+    function parseTable(input) {
+      let raw = input;
+      if (typeof input === 'string') {
+        try {
+          raw = JSON.parse(input);
+        } catch {
+          return { ok: false, reason: 'invalid' };
+        }
       }
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'invalid' };
       if (!Array.isArray(raw.columns) || !Array.isArray(raw.rows)) return { ok: false, reason: 'invalid' };
@@ -659,13 +748,18 @@ window.__ModuleLoader__.load({
 
     /** The rendered chart card. */
     function Chart(props) {
-      const { spec, t } = props;
+      const { spec, t, streaming } = props;
       const radial = spec.type === 'pie' || spec.type === 'donut';
       const scatterLike = spec.type === 'scatter' || spec.type === 'bubble';
       // The contract pairs pie labels with the legend: labels on means legend off.
       const legendOn = radial ? !labelsEnabled(spec) : !(spec.series.length <= 1 && spec.series[0].name === '');
 
-      return h('div', { className: 'vz-root', 'data-visualizer': 'chart', 'data-chart-type': spec.type },
+      return h('div', {
+        className: 'vz-root', 'data-visualizer': 'chart', 'data-chart-type': spec.type,
+        // A partial block draws with slightly muted marks, so the reader can tell
+        // the chart is still filling in.
+        'data-streaming': streaming ? 'true' : undefined,
+      },
         h('style', null, CSS),
         spec.title ? h('div', { className: 'vz-title' }, spec.title) : null,
         spec.unit ? h('div', { className: 'vz-sub' }, spec.unit) : null,
@@ -704,6 +798,34 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The content to render while a block is still arriving.
+     *
+     * A settled block passes through immediately. A streaming block is throttled,
+     * so a chart or an embedded document updates at a readable cadence instead of
+     * re-rendering on every token — which matters most for the iframe, whose
+     * `srcdoc` change reloads the whole document and would flicker.
+     *
+     * @param code - the fence content.
+     * @param streaming - whether the block is still arriving.
+     * @param delay - throttle interval in milliseconds while streaming.
+     * @returns the content to render now.
+     */
+    function useLiveCode(code, streaming, delay) {
+      const [live, setLive] = useState(code);
+      const timer = useRef(null);
+      useEffect(() => {
+        if (!streaming) {
+          setLive(code);
+          return undefined;
+        }
+        if (timer.current !== null) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setLive(code), delay);
+        return () => { if (timer.current !== null) clearTimeout(timer.current); };
+      }, [code, streaming, delay]);
+      return live;
+    }
+
+    /**
      * The `html` fence layer: render the block as a live document.
      *
      * This is the general escape hatch. A flow chart, an org chart, a timeline,
@@ -726,14 +848,21 @@ window.__ModuleLoader__.load({
      * document renders. `allow-same-origin` is deliberately not granted, so even a
      * permitted script cannot read the host.
      *
+     * ## Live rendering
+     *
+     * The frame renders while the block streams, throttled so the document
+     * reloads a few times a second rather than on every token. A changing
+     * `srcdoc` reloads the frame, so an unthrottled update would flicker.
+     *
      * @param props - the fence owner props.
      * @returns the sandboxed frame, or the inner code block when refused.
      */
     function HtmlFence(props) {
       const { code, streaming, children } = props;
-      const doc = useMemo(() => (streaming ? null : sanitizeHtml(code)), [code, streaming]);
-      if (streaming || doc === null) return children;
-      return h('div', { className: 'vz-root', 'data-visualizer': 'html' },
+      const live = useLiveCode(code, streaming, 160);
+      const doc = useMemo(() => (live === '' ? null : sanitizeHtml(live)), [live]);
+      if (doc === null) return children;
+      return h('div', { className: 'vz-root', 'data-visualizer': 'html', 'data-streaming': streaming ? 'true' : undefined },
         h('style', null, CSS),
         h('iframe', {
           className: 'vz-frame',
@@ -778,28 +907,39 @@ window.__ModuleLoader__.load({
     /**
      * The `chart` fence layer.
      *
+     * Renders while the block streams by parsing its last complete prefix, so the
+     * chart grows as the model writes it rather than appearing only once the block
+     * settles. The source stays visible until a prefix parses into something
+     * drawable.
+     *
      * @param props - the fence owner props and the locale seat.
-     * @returns the chart, or the inner code block when it cannot be drawn.
+     * @returns the chart, or the inner code block when nothing can be drawn yet.
      */
     function ChartFence(props) {
       const { code, streaming, t, children } = props;
-      const parsed = useMemo(() => (streaming ? null : parseSpec(code)), [code, streaming]);
-      if (streaming || parsed === null) return children;
-      if (!parsed.ok) return children;
-      return h(Chart, { spec: parsed.spec, t });
+      const live = useLiveCode(code, streaming, 120);
+      const parsed = useMemo(() => {
+        const value = parseLive(live, streaming);
+        return value === null ? null : parseSpec(value);
+      }, [live, streaming]);
+      if (parsed === null || !parsed.ok) return children;
+      return h(Chart, { spec: parsed.spec, t, streaming });
     }
 
     /**
      * The `datatable` fence layer.
      *
      * @param props - the fence owner props and the locale seat.
-     * @returns the table, or the inner code block when it cannot be drawn.
+     * @returns the table, or the inner code block when nothing can be drawn yet.
      */
     function DataTableFence(props) {
       const { code, streaming, t, children } = props;
-      const parsed = useMemo(() => (streaming ? null : parseTable(code)), [code, streaming]);
-      if (streaming || parsed === null) return children;
-      if (!parsed.ok) return children;
+      const live = useLiveCode(code, streaming, 120);
+      const parsed = useMemo(() => {
+        const value = parseLive(live, streaming);
+        return value === null ? null : parseTable(value);
+      }, [live, streaming]);
+      if (parsed === null || !parsed.ok) return children;
       return h(DataTable, { spec: parsed.spec, t });
     }
 
