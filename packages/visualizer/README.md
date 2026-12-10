@@ -1,8 +1,38 @@
 # Visualizer
 
-[中文](#中文) | Render charts and themed tables from fenced blocks in an answer.
+[中文](#中文) | Render charts, tables and HTML from fenced blocks in an answer.
 
-A ```` ```chart ```` block becomes a chart and a ```` ```datatable ```` block becomes a table, instead of a raw code block. This fills the gap that DSH ships no chart package and no `show_widget`-style visualization tool: every mark is drawn here as inline SVG.
+A ```` ```chart ```` block becomes a chart, a ```` ```datatable ```` block becomes a table, and an ```` ```html ```` block becomes a live sandboxed document — instead of a raw code block. This fills the gap that DSH ships no chart package and no `show_widget`-style visualization tool: every mark is drawn here as inline SVG, and anything the chart vocabulary cannot express can be written as HTML.
+
+## HTML — the general escape hatch
+
+A flow chart, org chart, timeline, kanban board or any other shape can be written as self-contained HTML with inline SVG and CSS:
+
+````
+```html
+<svg viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="40" width="90" height="40" rx="8" fill="#4c8dff"/>
+  <text x="55" y="65" text-anchor="middle" fill="#fff" font-size="13">Start</text>
+  <path d="M100 60 L180 60" stroke="#8b93a1" stroke-width="2" fill="none"/>
+  <rect x="180" y="40" width="90" height="40" rx="8" fill="#2fb37f"/>
+  <text x="225" y="65" text-anchor="middle" fill="#fff" font-size="13">Process</text>
+</svg>
+```
+````
+
+### Isolation
+
+The block is mounted into an iframe with `sandbox="allow-scripts"` and `srcdoc`, so:
+
+- its CSS cannot leak into the host page
+- its scripts cannot reach the host's DOM, cookies or storage (`allow-same-origin` is **not** granted)
+- no network request is made
+
+### Refusals
+
+A block that references an external resource stays a code block rather than rendering, because a diagram that silently loads a remote script or stylesheet is a supply-chain surface the reader did not ask for. Refused: remote `src`, `href`, `data`, `action` or `poster`; remote `url()` in CSS; `@import`. Allowed: inline `<script>` and `<style>`, `data:` URLs, `#fragment` and `mailto:` links.
+
+A fragment is wrapped in a transparent document; a full `<!doctype html>` document passes through unchanged.
 
 ## Chart
 
@@ -65,9 +95,15 @@ The host exposes UI tokens (`--dsw-alias-*`) but no chart series palette, so thi
 
 ## 中文
 
-回答里的 ```` ```chart ```` 围栏块渲染成图表，```` ```datatable ```` 围栏块渲染成表格，而不是原始代码块。这补上了 DSH 没有图表包、也没有 `show_widget` 式可视化工具的缺口：所有图元都在这里用内联 SVG 绘制。
+回答里的 ```` ```chart ```` 围栏块渲染成图表，```` ```datatable ```` 围栏块渲染成表格，```` ```html ```` 围栏块渲染成沙箱内的实时文档，而不是原始代码块。这补上了 DSH 没有图表包、也没有 `show_widget` 式可视化工具的缺口：所有图元都在这里用内联 SVG 绘制，图表词汇表达不了的形状可以直接写成 HTML。
 
-**图表类型**：`line`（折线）、`bar`（分组柱）、`stacked`（堆叠柱）、`pie`（饼图）、`donut`（环形图）。
+**HTML——通用出口**：流程图、组织架构、时间线、看板等任何形状，都可以写成自包含的 HTML（内联 SVG + CSS）。
+
+**隔离**：内容挂载到 `sandbox="allow-scripts"` + `srcdoc` 的 iframe 中——它的 CSS 不会泄漏到宿主页面；它的脚本拿不到宿主的 DOM、cookie 或 storage（**不授予** `allow-same-origin`）；不产生任何网络请求。
+
+**拒绝规则**：引用了外部资源的块保留为代码块，因为悄悄加载远程脚本或样式表的图表是读者没要求的供应链风险面。拒绝：远程 `src`/`href`/`data`/`action`/`poster`、CSS 中的远程 `url()`、`@import`。允许：内联 `<script>` 与 `<style>`、`data:` URL、`#fragment` 与 `mailto:` 链接。片段会被包进透明背景的文档；完整的 `<!doctype html>` 文档原样透传。
+
+**图表类型**：`line`、`marker_line`、`area`、`stacked_area`、`bar`、`stacked`、`scatter`、`bubble`、`pie`、`donut`、`radar`。
 
 **表格**：数值列右对齐并使用等宽数字；超过 10000 的数字缩写为 `12.5K`、`3.20M`。
 

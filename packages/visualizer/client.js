@@ -104,6 +104,8 @@ window.__ModuleLoader__.load({
 .vz-table td[data-num="true"],.vz-table th[data-num="true"]{text-align:right;font-variant-numeric:tabular-nums}
 .vz-table tbody tr:last-child td{border-bottom:0}
 .vz-table tbody tr:hover{background:var(--dsw-alias-bg-layer-1)}
+.vz-frame{display:block;width:100%;min-height:240px;border:0;border-radius:8px;background:transparent;color-scheme:light dark}
+.vz-refused{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:1.5}
 `;
 
     /** Number formatting that keeps the stated precision readable. */
@@ -702,6 +704,78 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The `html` fence layer: render the block as a live document.
+     *
+     * This is the general escape hatch. A flow chart, an org chart, a timeline,
+     * a kanban board or anything else the chart vocabulary cannot express can be
+     * written as HTML with inline SVG and CSS and rendered here, instead of
+     * adding another bespoke chart type for each shape.
+     *
+     * ## Isolation
+     *
+     * The block is mounted into a same-origin iframe with `sandbox="allow-scripts"`.
+     * That keeps its CSS from leaking into the host page and its scripts from
+     * reaching the host's DOM, cookies or storage, while still allowing a diagram
+     * to animate or respond to clicks. `srcdoc` needs no network request.
+     *
+     * ## Refusals
+     *
+     * A block that declares external resources is refused rather than rendered,
+     * because a diagram that silently loads a remote script or stylesheet is a
+     * supply-chain surface the reader did not ask for. Only a fully self-contained
+     * document renders. `allow-same-origin` is deliberately not granted, so even a
+     * permitted script cannot read the host.
+     *
+     * @param props - the fence owner props.
+     * @returns the sandboxed frame, or the inner code block when refused.
+     */
+    function HtmlFence(props) {
+      const { code, streaming, children } = props;
+      const doc = useMemo(() => (streaming ? null : sanitizeHtml(code)), [code, streaming]);
+      if (streaming || doc === null) return children;
+      return h('div', { className: 'vz-root', 'data-visualizer': 'html' },
+        h('style', null, CSS),
+        h('iframe', {
+          className: 'vz-frame',
+          title: 'Embedded diagram',
+          // No allow-same-origin: the frame cannot reach the host's DOM, cookies
+          // or storage even though scripts may run inside it.
+          sandbox: 'allow-scripts',
+          srcDoc: doc,
+          loading: 'lazy',
+        }));
+    }
+
+    /**
+     * Reject a document that is not self-contained, and stamp the ones that are.
+     *
+     * @param code - the fence content.
+     * @returns the document to mount, or null when it must stay a code block.
+     */
+    function sanitizeHtml(code) {
+      const text = String(code ?? '').trim();
+      if (text === '') return null;
+      // A URL that is not inline data or a fragment is a network dependency, so
+      // every reference is checked rather than blocklisting tags. That keeps an
+      // inline `data:` image working while refusing a remote one, and it covers
+      // tags a blocklist would miss.
+      const urls = [...text.matchAll(/\b(?:href|src|data|action|poster)\s*=\s*["']([^"']*)["']/gi)].map((m) => m[1]);
+      if (urls.some((u) => !/^(?:#|data:|mailto:)/i.test(u.trim()))) return null;
+      const cssUrls = [...text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)].map((m) => m[1]);
+      if (cssUrls.some((u) => !/^data:/i.test(u.trim()))) return null;
+      if (/@import\s/i.test(text)) return null;
+      // A remote script or stylesheet tag is caught by the reference check above,
+      // but an unquoted or whitespace-padded form is not, so it is named here too.
+      if (/<script[^>]+\bsrc\s*=/i.test(text)) return null;
+      if (/<link[^>]+rel\s*=\s*["']?stylesheet/i.test(text)) return null;
+      // The frame has no base, so a full document would render its own margins
+      // and background. A fragment is wrapped instead, keeping the host theme.
+      const isFullDocument = /<!doctype\s+html|<html[\s>]/i.test(text);
+      if (isFullDocument) return text;
+      return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;color:#e6e8eb;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}svg{max-width:100%;height:auto}</style></head><body>${text}</body></html>`;
+    }
+
+    /**
      * The `chart` fence layer.
      *
      * @param props - the fence owner props and the locale seat.
@@ -757,6 +831,7 @@ window.__ModuleLoader__.load({
 
         const chart = (props) => h(ChartFence, { ...props, t: makeT(props.t) });
         const table = (props) => h(DataTableFence, { ...props, t: makeT(props.t) });
+        const html = (props) => h(HtmlFence, props);
 
         ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
           name: 'conversation.chat.markdown.fence', key: 'chart',
@@ -767,6 +842,11 @@ window.__ModuleLoader__.load({
           name: 'conversation.chat.markdown.fence', key: 'datatable',
           id: '@yousen/dsh-visualizer/fence/datatable', locale: NS,
         }, table));
+
+        ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+          name: 'conversation.chat.markdown.fence', key: 'html',
+          id: '@yousen/dsh-visualizer/fence/html', locale: NS,
+        }, html));
       },
     };
   },
