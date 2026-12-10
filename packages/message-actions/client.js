@@ -42,8 +42,32 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const { useCallback, useEffect, useMemo, useRef, useState } = React;
-    const zh = require('./locale/zh.json');
-    const en = require('./locale/en.json');
+
+    // Dictionaries are inlined because the browser module loader resolves
+    // `require('react')` from its module table but not relative paths.
+    const en = {
+      edit: 'Edit',
+      editLabel: 'Edit this message',
+      editHint: 'Ctrl+Enter to resend, Esc to cancel',
+      rewind: 'Rewind',
+      rewindTitle: 'Roll the conversation back to this message',
+      rewindConfirm: 'Roll the conversation back to this message? Everything after it is left out of a new session; the original stays intact.',
+      saveAndResend: 'Save and resend',
+      sending: 'Sending…',
+      cancel: 'Cancel',
+    };
+
+    const zh = {
+      edit: '编辑',
+      editLabel: '编辑这条消息',
+      editHint: 'Ctrl+Enter 重新发送，Esc 取消',
+      rewind: '回退',
+      rewindTitle: '把对话回退到这条消息',
+      rewindConfirm: '把对话回退到这条消息？其后的全部内容都不会带入新会话；原会话保持完整。',
+      saveAndResend: '保存并重发',
+      sending: '发送中…',
+      cancel: '取消',
+    };
 
     /** Locale namespace declared by the bundle's `locale/*.json`. */
     const NS = 'messageActions';
