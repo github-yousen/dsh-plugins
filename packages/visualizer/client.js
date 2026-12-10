@@ -117,18 +117,31 @@ window.__ModuleLoader__.load({
       return String(Number(value.toFixed(4)));
     }
 
-    /** A "nice" axis bound so gridlines land on readable values. */
-    function niceBound(raw, direction) {
-      if (!Number.isFinite(raw)) return direction === 'min' ? 0 : 1;
-      if (raw === 0) return 0;
-      const exp = Math.floor(Math.log10(Math.abs(raw)));
+    /**
+     * The value-axis bounds for a chart, chosen so the tallest value fills most
+     * of the plot and the gridlines land on readable values.
+     *
+     * The bound is derived from a nice *step* rather than by rounding the value
+     * itself: rounding 438 up the ladder gave 500 and left the tallest bar at
+     * 88% of the plot, while 11 became 15 and left it at 73%. A step ladder that
+     * spans {1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10} x the base, with four
+     * intervals across the span, keeps the ceiling close to the data.
+     *
+     * @param min - the smallest value to cover.
+     * @param max - the largest value to cover.
+     * @returns `{ min, max, step }` with four intervals between the bounds.
+     */
+    function niceAxis(min, max) {
+      const span = max - min;
+      if (!(span > 0)) return { min: Math.min(0, min), max: Math.max(1, max), step: 1 };
+      const target = span / 4;
+      const exp = Math.floor(Math.log10(target));
       const base = 10 ** exp;
-      const step = Math.abs(raw) / base;
-      const nice = step <= 1 ? 1 : step <= 2 ? 2 : step <= 2.5 ? 2.5 : step <= 5 ? 5 : 10;
-      const magnitude = nice * base;
-      return direction === 'min'
-        ? Math.floor(raw / magnitude) * magnitude
-        : Math.ceil(raw / magnitude) * magnitude;
+      const ladder = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10];
+      const step = (ladder.find((c) => target <= c * base) ?? 10) * base;
+      const niceMin = Math.floor(min / step) * step;
+      const niceMax = Math.ceil(max / step) * step;
+      return { min: niceMin, max: niceMax, step };
     }
 
     /** Numeric values of a series, ignoring nulls. */
@@ -155,36 +168,32 @@ window.__ModuleLoader__.load({
 
       const zeroBaseline = ['bar', 'stacked', 'area', 'stacked_area'].includes(spec.type);
       if (spec.stacked) {
-        const totals = spec.labels.map((_, i) => subset.reduce((sum, s) => sum + (s.values[i] ?? 0), 0));
-        const all = [...totals, ...numbers(subset)];
-        const max = Math.max(0, ...all);
-        return { min: 0, max: niceBound(max || 1, 'max') };
+        const count = Math.max(spec.labels.length, ...subset.map((s) => s.values.length));
+        const totals = Array.from({ length: count }, (_, i) => subset.reduce((sum, s) => sum + (s.values[i] ?? 0), 0));
+        const max = Math.max(0, ...totals, ...numbers(subset));
+        return niceAxis(0, max || 1);
       }
       const all = numbers(subset);
       if (all.length === 0) return { min: 0, max: 1 };
       const rawMax = Math.max(...all);
       const rawMin = Math.min(...all);
       if (zeroBaseline) {
-        return {
-          min: Math.min(0, niceBound(rawMin, 'min')),
-          max: niceBound(Math.max(rawMax, 0) || 1, 'max'),
-        };
+        return niceAxis(Math.min(0, rawMin), Math.max(rawMax, 0) || 1);
       }
       // A line over a narrow band reads better with a tight lower bound.
       const span = rawMax - rawMin;
       const pad = span === 0 ? Math.abs(rawMax) * 0.1 || 1 : span * 0.08;
-      return {
-        min: niceBound(rawMin - pad, 'min'),
-        max: niceBound(rawMax + pad, 'max'),
-      };
+      return niceAxis(rawMin - pad, rawMax + pad);
     }
 
-    /** Evenly spaced ticks across a bound, at most six. */
+    /** Ticks at the axis step, plus the bounds. */
     function ticksOf(bounds) {
       const span = bounds.max - bounds.min;
       if (!(span > 0)) return [bounds.min];
-      const steps = 4;
-      return Array.from({ length: steps + 1 }, (_, i) => bounds.min + (span * i) / steps);
+      const step = bounds.step && bounds.step > 0 ? bounds.step : span / 4;
+      const out = [];
+      for (let v = bounds.min; v <= bounds.max + step * 0.001; v += step) out.push(Number(v.toFixed(10)));
+      return out;
     }
 
     /**
@@ -504,10 +513,12 @@ window.__ModuleLoader__.load({
 
       const xs = points.map((p) => p.x);
       const ys = points.map((p) => p.y);
-      const xMin = niceBound(Math.min(...xs), 'min');
-      const xMax = niceBound(Math.max(...xs), 'max');
-      const yMin = niceBound(Math.min(0, ...ys), 'min');
-      const yMax = niceBound(Math.max(...ys) || 1, 'max');
+      const xAxis = niceAxis(Math.min(...xs), Math.max(...xs));
+      const yAxis = niceAxis(Math.min(0, ...ys), Math.max(...ys) || 1);
+      const xMin = xAxis.min;
+      const xMax = xAxis.max;
+      const yMin = yAxis.min;
+      const yMax = yAxis.max;
       const sizes = points.map((p) => p.size).filter((v) => v !== null && v !== undefined);
       const sizeMax = sizes.length > 0 ? Math.max(...sizes) : 0;
 
@@ -518,10 +529,10 @@ window.__ModuleLoader__.load({
         : 4);
 
       return h('svg', { className: 'vz-plot', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': spec.title || 'chart' },
-        ticksOf({ min: yMin, max: yMax }).map((tick) => h('g', { key: 'y' + tick },
+        ticksOf(yAxis).map((tick) => h('g', { key: 'y' + tick },
           h('line', { className: 'vz-grid', x1: pad.left, x2: W - pad.right, y1: py(tick), y2: py(tick) }),
           h('text', { className: 'vz-axis', x: pad.left - 6, y: py(tick) + 4, 'text-anchor': 'end' }, fmt(tick)))),
-        ticksOf({ min: xMin, max: xMax }).map((tick) => h('text', {
+        ticksOf(xAxis).map((tick) => h('text', {
           key: 'x' + tick, className: 'vz-axis', x: px(tick), y: H - 20, 'text-anchor': 'middle',
         }, fmt(tick))),
         spec.xAxis.title
